@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { averageCo2ByHour, averagePricesByHour } from "@/lib/calc/hourly";
 import type { Co2Point, PricePoint } from "@/lib/domain/types";
+import { dayRange } from "@/lib/utils/time";
 
 // #region Test data
 
@@ -21,6 +22,19 @@ function co2(iso: string, co2GramPerKwh: number, isForecast = false): Co2Point {
     co2GramPerKwh,
     isForecast,
   };
+}
+
+/** Every quarter of `range`, all with the same price. */
+function quarterPricesIn(range: { start: Date; end: Date }): PricePoint[] {
+  const quarters: PricePoint[] = [];
+  for (
+    let time = range.start.getTime();
+    time < range.end.getTime();
+    time += 15 * 60_000
+  ) {
+    quarters.push(price(new Date(time).toISOString(), 1));
+  }
+  return quarters;
 }
 
 // #endregion
@@ -76,6 +90,48 @@ describe("averagePricesByHour", () => {
 
     // Assert
     expect(hours.map((hour) => hour.start.getUTCHours())).toEqual([10, 12]);
+  });
+
+  it("makes 25 hours on the day summer time ends", () => {
+    // Arrange: 25.10.2026 has 100 quarters, because 02-03 Danish time comes twice.
+    const summerTimeEnds = dayRange(new Date("2026-10-25T12:00:00Z"));
+    const quarters = quarterPricesIn(summerTimeEnds);
+
+    // Act
+    const hours = averagePricesByHour(quarters);
+
+    // Assert
+    expect(quarters).toHaveLength(100);
+    expect(hours).toHaveLength(25);
+  });
+
+  it("keeps the two 02 hours apart on the day summer time ends", () => {
+    // Arrange: 00:00 and 01:00 UTC on 25.10.2026 are both 02:00 in Denmark.
+    const quarters = [
+      price("2026-10-25T00:00:00Z", 1),
+      price("2026-10-25T00:30:00Z", 1),
+      price("2026-10-25T01:00:00Z", 3),
+      price("2026-10-25T01:30:00Z", 3),
+    ];
+
+    // Act
+    const hours = averagePricesByHour(quarters);
+
+    // Assert
+    expect(hours.map((hour) => hour.priceDkkPerKwh)).toEqual([1, 3]);
+  });
+
+  it("makes 23 hours on the day summer time starts", () => {
+    // Arrange: 29.03.2026 has no 02-03 Danish time, so only 92 quarters.
+    const summerTimeStarts = dayRange(new Date("2026-03-29T12:00:00Z"));
+    const quarters = quarterPricesIn(summerTimeStarts);
+
+    // Act
+    const hours = averagePricesByHour(quarters);
+
+    // Assert
+    expect(quarters).toHaveLength(92);
+    expect(hours).toHaveLength(23);
   });
 
   it("returns nothing for no data", () => {

@@ -5,6 +5,7 @@ import {
   type DaySources,
   type HourOverview,
 } from "@/lib/services/get-day-overview";
+import { addHour, dayRange } from "@/lib/utils/time";
 
 // #region Test data
 
@@ -41,6 +42,20 @@ function fakeSources(prices: PricePoint[], co2: Co2Point[]): DaySources {
     priceSource: { getPrices: async () => prices },
     co2Source: { getCo2: async () => co2 },
   };
+}
+
+/** One price per hour of `range`, numbered 0, 1, 2 ... so each hour can be told apart. */
+function numberedPricesIn(range: { start: Date; end: Date }): PricePoint[] {
+  const prices: PricePoint[] = [];
+  for (let start = range.start; start < range.end; start = addHour(start)) {
+    prices.push({
+      start,
+      intervalLength: "15min",
+      priceArea: "DK1",
+      priceDkkPerKwh: prices.length,
+    });
+  }
+  return prices;
 }
 
 const utcHours = (hours: HourOverview[]) =>
@@ -146,5 +161,39 @@ describe("getDayOverview", () => {
     // Assert
     expect(overview.hours).toHaveLength(2);
     expect(overview.hours[0].priceDkkPerKwh).toBeUndefined();
+  });
+
+  it("shows 25 hours on the day summer time ends", async () => {
+    // Arrange
+    const summerTimeEnds = dayRange(new Date("2026-10-25T12:00:00Z"));
+    const sources = fakeSources(numberedPricesIn(summerTimeEnds), []);
+    const noon = new Date("2026-10-25T11:00:00Z");
+
+    // Act
+    const overview = await getDayOverview(sources, "DK1", summerTimeEnds, noon);
+
+    // Assert
+    expect(overview.hours).toHaveLength(25);
+  });
+
+  it("finds the second 02 hour when the clocks have gone back", async () => {
+    // Arrange: 01:30 UTC on 25.10.2026 is 02:30 Danish time, the second time round.
+    const summerTimeEnds = dayRange(new Date("2026-10-25T12:00:00Z"));
+    const sources = fakeSources(numberedPricesIn(summerTimeEnds), []);
+    const secondHalfPastTwo = new Date("2026-10-25T01:30:00Z");
+
+    // Act
+    const overview = await getDayOverview(
+      sources,
+      "DK1",
+      summerTimeEnds,
+      secondHalfPastTwo,
+    );
+
+    // Assert: Danish hours run 00, 01, 02, 02, 03 ..., so this is hour number 3.
+    expect(overview.currentHour?.start.toISOString()).toBe(
+      "2026-10-25T01:00:00.000Z",
+    );
+    expect(overview.currentHour?.priceDkkPerKwh).toBe(3);
   });
 });
