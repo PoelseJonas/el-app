@@ -18,7 +18,8 @@ const METER_ID = "000000000000000001";
 const BODY_TEXT = "text-from-the-response-body";
 
 const day = dayRange(new Date("2026-12-01T12:00:00Z"));
-const now = () => new Date("2026-12-21T12:00:00Z");
+const NOW = Date.parse("2026-12-21T12:00:00Z");
+const now = () => new Date(NOW);
 
 type Answer = (init?: RequestInit) => Response | Promise<Response>;
 
@@ -39,6 +40,7 @@ function setup({
   token = [tokenOk],
   data = [seriesOk],
 }: { token?: Answer[]; data?: Answer[] } = {}) {
+  let time = NOW;
   const calls: { path: string; init?: RequestInit }[] = [];
   const answerFrom = (answers: Answer[]) =>
     answers.length > 1 ? answers.shift()! : answers[0];
@@ -55,11 +57,14 @@ function setup({
     refreshToken: REFRESH_TOKEN,
     baseUrl: BASE_URL,
     fetch: fetchFn,
-    now,
+    now: () => new Date(time),
   });
+  const advance = (ms: number) => {
+    time += ms;
+  };
   const tokenCalls = () => calls.filter((call) => call.path === "/token");
   const dataCalls = () => calls.filter((call) => call.path !== "/token");
-  return { source, tokenCalls, dataCalls };
+  return { source, tokenCalls, dataCalls, advance };
 }
 
 /**
@@ -307,6 +312,83 @@ describe("expired tokens", () => {
     expect(error).toMatchObject({ name: "AuthExpiredError" });
     expect(tokenCalls()).toHaveLength(2);
     expect(dataCalls()).toHaveLength(2);
+  });
+
+  it("remembers refused data calls for a minute, without any new calls", async () => {
+    // Arrange: the refresh token is fine, but a third token call would give 429.
+    const { source, tokenCalls, dataCalls, advance } = setup({
+      token: [tokenOk, tokenOk, status(429)],
+      data: [status(401)],
+    });
+    await errorFrom(source.getMeteringPoints());
+    advance(59_999);
+
+    // Act: another kind of call, since the same token is used for all of them.
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    expect(error).toMatchObject({ name: "AuthExpiredError" });
+    expect(tokenCalls()).toHaveLength(2);
+    expect(dataCalls()).toHaveLength(2);
+  });
+
+  it("tries again a minute after refused data calls", async () => {
+    // Arrange
+    const { source, advance } = setup({
+      data: [status(401), status(401), seriesOk],
+    });
+    await errorFrom(source.getConsumption(day, METER_ID));
+    advance(60_000);
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+  });
+
+  it("does not remember a 401 when the retry works", async () => {
+    // Arrange
+    const { source, tokenCalls } = setup({ data: [status(401), seriesOk] });
+    await source.getConsumption(day, METER_ID);
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+    expect(tokenCalls()).toHaveLength(2);
+  });
+
+  it("keeps a newer, working token when an older 401 arrives late", async () => {
+    // Arrange: the list of meters is refused twice, but the second 401 is slow. Meanwhile
+    // consumption is also refused with token 2 and gets token 3, which works.
+    const slowAnswer = Promise.withResolvers<Response>();
+    const slowCallStarted = Promise.withResolvers<void>();
+    const { source, tokenCalls } = setup({
+      token: [1, 2, 3].map((number) => json({ result: `token-${number}` })),
+      data: [
+        status(401),
+        () => {
+          slowCallStarted.resolve();
+          return slowAnswer.promise;
+        },
+        status(401),
+        seriesOk,
+      ],
+    });
+    const meteringPoints = errorFrom(source.getMeteringPoints());
+    await slowCallStarted.promise;
+    await source.getConsumption(day, METER_ID);
+    slowAnswer.resolve(new Response(null, { status: 401 }));
+    await meteringPoints;
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+    expect(tokenCalls()).toHaveLength(3);
   });
 });
 

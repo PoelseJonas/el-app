@@ -140,11 +140,26 @@ export function createEloverblikConsumptionSource({
     return result;
   }
 
-  /** Calls the API with an access token. A 401 gives one more try with a new token. */
+  /**
+   * Calls the API with an access token. A 401 gives one more try with a new token. If that is
+   * refused too, a third would not help, so the refusal is remembered for a minute: every try
+   * uses the token calls, and only 2 per minute are allowed.
+   */
   async function fetchData(request: DataRequest): Promise<Response> {
-    let response = await sendWithAccessToken(request);
-    if (response.status === 401) response = await sendWithAccessToken(request);
-    if (response.status === 401) throw new AuthExpiredError(request.source);
+    const token = await tokens.get();
+    let response = await sendData(request, token);
+
+    if (response.status === 401) {
+      tokens.discard(token);
+      const newToken = await tokens.get();
+      response = await sendData(request, newToken);
+
+      if (response.status === 401) {
+        const error = new AuthExpiredError(request.source);
+        tokens.refuse(newToken, error);
+        throw error;
+      }
+    }
 
     // Swagger does not document 403 for data calls, so it is not taken as an expired token:
     // telling the customer to create a new one might not help.
@@ -152,16 +167,11 @@ export function createEloverblikConsumptionSource({
     return response;
   }
 
-  /** One data call. If the access token is refused, it is forgotten before returning. */
-  async function sendWithAccessToken({
-    source,
-    path,
-    body,
-  }: DataRequest): Promise<Response> {
-    const accessToken = await tokens.get();
-    const response = await send(path, accessToken, source, body);
-    if (response.status === 401) tokens.discard(accessToken);
-    return response;
+  function sendData(
+    { source, path, body }: DataRequest,
+    accessToken: string,
+  ): Promise<Response> {
+    return send(path, accessToken, source, body);
   }
 
   async function send(
