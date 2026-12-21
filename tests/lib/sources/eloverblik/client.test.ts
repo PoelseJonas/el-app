@@ -409,4 +409,64 @@ describe("secrets in errors", () => {
       for (const secret of SECRETS) expect(everything).not.toContain(secret);
     },
   );
+
+  // The private values sit in the very fields that fail validation, where an error message
+  // would be most tempted to quote them.
+  type Source = ReturnType<typeof setup>["source"];
+  const getMeters = (source: Source) => source.getMeteringPoints();
+  const getConsumption = (source: Source) =>
+    source.getConsumption(day, METER_ID);
+
+  it.each<
+    [
+      string,
+      { token?: Answer[]; data?: Answer[] },
+      (source: Source) => Promise<unknown>,
+      string,
+    ]
+  >([
+    [
+      "token",
+      { token: [json({ result: [ACCESS_TOKEN], errorCode: BODY_TEXT })] },
+      getMeters,
+      "result: invalid_type",
+    ],
+    [
+      "metering points",
+      {
+        data: [
+          json({
+            result: [{ meteringPointId: [METER_ID], typeOfMP: [BODY_TEXT] }],
+          }),
+        ],
+      },
+      getMeters,
+      "result.0.meteringPointId: invalid_type",
+    ],
+    [
+      "time series",
+      {
+        data: [json({ result: [{ success: BODY_TEXT, id: [METER_ID] }] })],
+      },
+      getConsumption,
+      "result.0.success: invalid_type",
+    ],
+  ])(
+    "say which field was wrong, not what it held (%s)",
+    async (_n, answers, request, wrongField) => {
+      // Arrange
+      const { source } = setup(answers);
+
+      // Act
+      const error = await errorFrom(request(source));
+
+      // Assert
+      const everything = inspect(error, { depth: Infinity, showHidden: true });
+      for (const secret of SECRETS) expect(everything).not.toContain(secret);
+      expect(error).toMatchObject({
+        reason: "invalid-response",
+        cause: { message: expect.stringContaining(wrongField) },
+      });
+    },
+  );
 });

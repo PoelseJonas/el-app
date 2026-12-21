@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { describe, expect, it } from "vitest";
 import type { DateRange } from "@/lib/domain/types";
 import {
@@ -325,5 +326,94 @@ describe("mapConsumption", () => {
     expect(act).toThrow(
       expect.objectContaining({ reason: "invalid-response" }),
     );
+  });
+});
+
+describe("personal data in mapper errors", () => {
+  const RESPONSE_TEXT = "text-from-the-response";
+  const OTHER_METER_ID = "000000000000000009";
+  const ODD_POSITION = 987654;
+  /** Everything here is in the responses below and must never be in an error. */
+  const PRIVATE_VALUES = [
+    METER_ID,
+    OTHER_METER_ID,
+    RESPONSE_TEXT,
+    String(ODD_POSITION),
+    // The day the period starts, in UTC.
+    "2026-11-30",
+  ];
+
+  const errorFrom = (act: () => unknown): unknown => {
+    try {
+      act();
+    } catch (error) {
+      return error;
+    }
+    return undefined;
+  };
+
+  const withResolution = (resolution: string) => {
+    const series = rawSeries(normalDay, rawPoints(1));
+    series.Period[0].resolution = resolution;
+    return parse(rawResult([series]));
+  };
+
+  // One row per way to fail in mapper.ts. The reason proves that the row reaches its own path.
+  it.each([
+    [
+      "no result for the meter",
+      () => parse(rawResult([], { id: OTHER_METER_ID })),
+    ],
+    [
+      "Eloverblik error code 20010",
+      () =>
+        parse(
+          rawResult([], {
+            success: false,
+            errorCode: 20010,
+            errorText: `${RESPONSE_TEXT} ${METER_ID}`,
+            stackTrace: `${RESPONSE_TEXT} ${METER_ID}`,
+          }),
+        ),
+    ],
+    [
+      "success without a document",
+      () =>
+        parse(
+          rawResult([], {
+            errorText: RESPONSE_TEXT,
+            MyEnergyData_MarketDocument: null,
+          }),
+        ),
+    ],
+    [
+      "unit is not KWH",
+      () =>
+        normalDayWith([rawPoint(1)], {
+          "measurement_Unit.name": RESPONSE_TEXT,
+        }),
+    ],
+    ["not hourly data", () => withResolution(RESPONSE_TEXT)],
+    [
+      "position outside the period",
+      () => normalDayWith([rawPoint(ODD_POSITION)]),
+    ],
+    [
+      "quantity is not a number",
+      () => normalDayWith([rawPoint(1, RESPONSE_TEXT)]),
+    ],
+  ])("never has IDs or response values in: %s", (reason, buildResponse) => {
+    // Arrange
+    const response = buildResponse();
+
+    // Act
+    const error = errorFrom(() =>
+      mapConsumption(response, METER_ID, normalDay),
+    );
+
+    // Assert: inspect() follows message, stack, own fields and every nested cause.
+    const everything = inspect(error, { depth: Infinity, showHidden: true });
+    for (const value of PRIVATE_VALUES) expect(everything).not.toContain(value);
+    expect(error).toMatchObject({ cause: { message: reason } });
   });
 });
