@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseEnv } from "@/lib/config/env";
 
 describe("parseEnv", () => {
-  it("defaults to DK1, the real Energi Data Service and no token", () => {
+  it("defaults to DK1, the real APIs and no token", () => {
     // Arrange
     const noVariables = {};
 
@@ -13,6 +13,7 @@ describe("parseEnv", () => {
     expect(env).toEqual({
       PRICE_AREA: "DK1",
       ENERGIDATA_BASE_URL: "https://api.energidataservice.dk",
+      ELOVERBLIK_BASE_URL: "https://api.eloverblik.dk/customerapi/api",
       ELOVERBLIK_REFRESH_TOKEN: undefined,
     });
   });
@@ -48,5 +49,16 @@ describe("parseEnv", () => {
 
     // Assert
     expect(parse).toThrow(/ENERGIDATA_BASE_URL/);
+  });
+
+  it("rejects an Eloverblik address that is not a URL", () => {
+    // Arrange
+    const notAUrl = { ELOVERBLIK_BASE_URL: "localhost" };
+
+    // Act
+    const parse = () => parseEnv(notAUrl);
+
+    // Assert
+    expect(parse).toThrow(/ELOVERBLIK_BASE_URL/);
   });
 });

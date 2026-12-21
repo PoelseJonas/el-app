@@ -13,6 +13,10 @@ const envSchema = z.object({
   // Only changed by the Playwright tests, which point it at a local server with saved
   // responses (tests/e2e/fixture-server.mts), so they never call the real API.
   ENERGIDATA_BASE_URL: z.url().default("https://api.energidataservice.dk"),
+  // Same purpose: lets tests use a local server. The refresh token is sent to this address.
+  ELOVERBLIK_BASE_URL: z
+    .url()
+    .default("https://api.eloverblik.dk/customerapi/api"),
   // An empty value in .env.local means "no token": the app falls back to demo data.
   ELOVERBLIK_REFRESH_TOKEN: z
     .string()
