@@ -25,7 +25,6 @@
   },
   "usage": {
     "title": "Forbrug",
-    "placeholder": "Her kommer dit forbrug pr. time for de sidste 7 dage.",
     "totalLabel": "I alt i perioden",
     "perDay": "Forbrug pr. dag (kWh)",
     "perHour": "Forbrug pr. time (kWh), {day}",
