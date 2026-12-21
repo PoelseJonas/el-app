@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 import { SourceUnavailableError } from "@/lib/domain/errors";
 import {
@@ -195,6 +196,32 @@ describe("an answer that cannot be read", () => {
       source: "energidata/DayAheadPrices",
       reason: "network",
     });
+  });
+});
+
+describe("errors about an answer", () => {
+  const ANSWER_TEXT = "text-from-the-answer";
+
+  it.each([
+    ["not JSON", () => new Response(ANSWER_TEXT)],
+    [
+      "in an unexpected shape",
+      () => Response.json({ records: [{ TimeUTC: ANSWER_TEXT }] }),
+    ],
+  ])("never quote it when it is %s", async (_name, answer) => {
+    // Arrange
+    const source = createEnergiDataPriceSource({ fetch: async () => answer() });
+
+    // Act
+    const error: unknown = await source.getPrices(range, "DK1").then(
+      () => undefined,
+      (reason: unknown) => reason,
+    );
+
+    // Assert: inspect() follows message, stack, own fields and every nested cause.
+    const everything = inspect(error, { depth: Infinity, showHidden: true });
+    expect(error).toMatchObject({ reason: "invalid-response" });
+    expect(everything).not.toContain(ANSWER_TEXT);
   });
 });
 
