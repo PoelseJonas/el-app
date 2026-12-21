@@ -77,7 +77,6 @@ export function createEloverblikConsumptionSource({
 
   return {
     id: "eloverblik",
-    label: "Eloverblik",
 
     async getMeteringPoints() {
       const source = "eloverblik/meteringpoints";
