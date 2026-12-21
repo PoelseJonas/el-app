@@ -24,8 +24,15 @@ import type {
 const CONSUMPTION_METER = "E17";
 /** businessType for metered consumption. */
 const CONSUMPTION_SERIES = "A04";
-/** Error code NoDataAvailable. */
-const NO_DATA_AVAILABLE = 30015;
+/**
+ * Error codes that mean "no data" (Swagger, "MeterData"). 30018 is also used when the period only
+ * starts before the meter was registered. A new meter is therefore empty until its first full
+ * period has passed, which is better than an error that says to try again.
+ */
+const NO_DATA_CODES = [
+  30015, // NoDataAvailable
+  30018, // MeteringPointDataNotAvailableForTheRequestedPeriod
+];
 
 const HOURLY = "PT1H";
 const MS_PER_HOUR = 60 * 60_000;
@@ -108,10 +115,9 @@ type TimeSeriesResult = TimeSeriesResponse["result"][number];
 /** A meter can fail on its own (`success: false`) even though the HTTP status is 200. */
 function timeSeriesOf(result: TimeSeriesResult) {
   if (!result.success) {
-    if (result.errorCode === NO_DATA_AVAILABLE) return [];
-    throw invalidResponse(
-      `Eloverblik error code ${result.errorCode ?? "missing"}`,
-    );
+    const code = result.errorCode ?? "missing";
+    if (NO_DATA_CODES.some((noData) => noData === code)) return [];
+    throw invalidResponse(`Eloverblik error code ${code}`);
   }
   if (!result.MyEnergyData_MarketDocument) {
     throw invalidResponse("success without a document");

@@ -348,9 +348,12 @@ describe("mapConsumption", () => {
     expect(points).toEqual([]);
   });
 
-  it("returns an empty list when Eloverblik has no data (30015)", () => {
+  it.each([
+    ["no data", 30015],
+    ["a period outside the meter's data", 30018],
+  ])("returns an empty list for %s (%i)", (_name, errorCode) => {
     // Arrange
-    const response = parse(rejected(30015));
+    const response = parse(rejected(errorCode));
 
     // Act
     const points = mapConsumption(response, METER_ID, normalDay);
