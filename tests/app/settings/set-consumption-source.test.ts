@@ -35,6 +35,22 @@ describe("setConsumptionSource", () => {
     );
   });
 
+  it("remembers the choice for a year", async () => {
+    // Arrange
+    const demo = form("demo");
+    const secondsInAYear = 365 * 24 * 60 * 60;
+
+    // Act
+    await setConsumptionSource(demo);
+
+    // Assert
+    expect(cookieStore.set).toHaveBeenCalledExactlyOnceWith(
+      "CONSUMPTION_SOURCE",
+      "demo",
+      expect.objectContaining({ maxAge: secondsInAYear }),
+    );
+  });
+
   it.each(["eloverblik", "csv", ""])(
     "ignores a source that is not available (%j)",
     async (id) => {
