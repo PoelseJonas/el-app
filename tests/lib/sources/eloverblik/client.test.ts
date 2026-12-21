@@ -315,9 +315,14 @@ describe("expired tokens", () => {
   });
 
   it("remembers refused data calls for a minute, without any new calls", async () => {
-    // Arrange: the refresh token is fine, but a third token call would give 429.
+    // Arrange: the refresh token is fine, but a third token call would give 429. The tokens
+    // differ, like real ones: it is the second, retried token that must be remembered.
     const { source, tokenCalls, dataCalls, advance } = setup({
-      token: [tokenOk, tokenOk, status(429)],
+      token: [
+        json({ result: "token-1" }),
+        json({ result: "token-2" }),
+        status(429),
+      ],
       data: [status(401)],
     });
     await errorFrom(source.getMeteringPoints());
