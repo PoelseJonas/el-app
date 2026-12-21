@@ -7,7 +7,7 @@ import {
   type ConsumptionDay,
 } from "@/lib/calc/consumption";
 import type { ConsumptionSource } from "@/lib/domain/sources";
-import type { ConsumptionPoint, DateRange } from "@/lib/domain/types";
+import type { DateRange } from "@/lib/domain/types";
 import { lastFullDays } from "@/lib/utils/time";
 
 // #region Types
@@ -20,6 +20,8 @@ export interface ConsumptionWeek {
   /** Sum of the hours that have data. Left out when the whole week is missing. */
   totalKwh?: number;
   missingHourCount: number;
+  /** Only the first meter's data is shown, so the page must say so when there are more. */
+  electricityMeterCount: number;
 }
 
 // #endregion
@@ -39,7 +41,15 @@ export async function getConsumptionWeek(
     end: dayRanges[DAYS_IN_WEEK - 1].end,
   };
 
-  const points = await fetchElectricity(source, period);
+  const meters = await source.getMeteringPoints();
+  const electricityMeters = meters.filter(
+    (meter) => meter.consumptionType === "electricity",
+  );
+  // Choosing between several meters is not built yet.
+  const shownMeter = electricityMeters.at(0);
+  const points = shownMeter
+    ? await source.getConsumption(period, shownMeter.id)
+    : [];
   const days = consumptionByDay(points, dayRanges);
 
   return {
@@ -50,23 +60,8 @@ export async function getConsumptionWeek(
       (total, day) => total + day.missingHourCount,
       0,
     ),
+    electricityMeterCount: electricityMeters.length,
   };
-}
-
-// #endregion
-
-// #region Helpers
-
-/** Data from the first electricity meter. Choosing between several meters is not built yet. */
-async function fetchElectricity(
-  source: ConsumptionSource,
-  period: DateRange,
-): Promise<ConsumptionPoint[]> {
-  const meters = await source.getMeteringPoints();
-  const meter = meters.find((item) => item.consumptionType === "electricity");
-  if (!meter) return [];
-
-  return source.getConsumption(period, meter.id);
 }
 
 // #endregion

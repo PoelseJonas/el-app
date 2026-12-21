@@ -130,6 +130,21 @@ describe("getConsumptionWeek", () => {
     );
   });
 
+  it("counts the electricity meters, but not other meters", async () => {
+    // Arrange
+    const source = fakeSource([
+      waterMeter,
+      electricityMeter,
+      secondElectricityMeter,
+    ]);
+
+    // Act
+    const week = await getConsumptionWeek(source, now);
+
+    // Assert
+    expect(week.electricityMeterCount).toBe(2);
+  });
+
   it("has no total when there is no electricity meter", async () => {
     // Arrange
     const source = fakeSource([waterMeter]);
@@ -154,15 +169,17 @@ describe("getConsumptionWeek", () => {
     expect(week.missingHourCount).toBe(HOURS_IN_WEEK);
   });
 
-  it("does not include the metering point ID (personal data)", async () => {
+  it("does not include any metering point ID (personal data)", async () => {
     // Arrange
-    const source = fakeSource([electricityMeter]);
+    const source = fakeSource([electricityMeter, secondElectricityMeter]);
 
     // Act
     const week = await getConsumptionWeek(source, now);
 
     // Assert
-    expect(JSON.stringify(week)).not.toContain(electricityMeter.id);
+    const sentToPage = JSON.stringify(week);
+    expect(sentToPage).not.toContain(electricityMeter.id);
+    expect(sentToPage).not.toContain(secondElectricityMeter.id);
   });
 
   it("passes the source's error on, so the page can explain it", async () => {
