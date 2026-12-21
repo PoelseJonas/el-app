@@ -126,7 +126,7 @@ export function createEloverblikConsumptionSource({
     }
     checkStatus(response, TOKEN_SOURCE);
 
-    const { result, errorCode } = await readJson(
+    const { success, result, errorCode } = await readJson(
       response,
       tokenResponseSchema,
       TOKEN_SOURCE,
@@ -134,7 +134,8 @@ export function createEloverblikConsumptionSource({
     if (errorCode && REFRESH_TOKEN_ERRORS.includes(errorCode)) {
       throw new AuthExpiredError(TOKEN_SOURCE);
     }
-    if (!result) {
+    // On an error, `result` could hold a text instead of a token.
+    if (success === false || !result) {
       throw new SourceUnavailableError(TOKEN_SOURCE, "invalid-response");
     }
     return result;

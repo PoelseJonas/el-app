@@ -456,6 +456,10 @@ describe("other errors", () => {
     ["no token", { result: null }],
     ["an empty token", { result: "" }],
     [
+      "success: false with text where the token should be",
+      { success: false, errorCode: 50002, result: "error text" },
+    ],
+    [
       "an error that is not about the token",
       { success: false, errorCode: 50002 },
     ],
@@ -463,7 +467,7 @@ describe("other errors", () => {
     "throws SourceUnavailableError when the token answer has %s",
     async (_n, body) => {
       // Arrange
-      const { source } = setup({ token: [json(body)] });
+      const { source, dataCalls } = setup({ token: [json(body)] });
 
       // Act
       const error = await errorFrom(source.getMeteringPoints());
@@ -473,6 +477,7 @@ describe("other errors", () => {
         name: "SourceUnavailableError",
         reason: "invalid-response",
       });
+      expect(dataCalls()).toHaveLength(0);
     },
   );
 });

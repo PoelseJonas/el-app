@@ -25,9 +25,10 @@ const utcTimestamp = z.iso.datetime().transform((text) => new Date(text));
 
 /**
  * GET /token. Swagger lists only `result`, but its text says errors can come with status 200 and
- * must be read from `success` and `errorCode`, so both are supported.
+ * must be read from `success` and `errorCode`, so both are read. They may be missing.
  */
 export const tokenResponseSchema = z.object({
+  success: z.boolean().nullish(),
   result: z.string().nullish(),
   errorCode: z.number().nullish(),
 });
