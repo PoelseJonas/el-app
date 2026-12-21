@@ -47,8 +47,7 @@ export function UsageWeek({ week }: { week: ConsumptionWeek }) {
           note={missingNote}
         />
       </section>
-      {/* Cuts off the chart's hidden table, which would otherwise make the page longer. */}
-      <section className="relative overflow-hidden">
+      <section>
         <h2 className="mb-2 text-headline">{t("perDay")}</h2>
         <HourBarChart
           bars={dayBars}
