@@ -231,7 +231,7 @@ describe("UsageWeek", () => {
     renderWeek(week);
 
     // Assert
-    expect(screen.getByText("Ingen forbrug endnu")).toBeInTheDocument();
+    expect(screen.getByText("Intet forbrug endnu")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
