@@ -60,4 +60,34 @@ describe("HourBarChart", () => {
     const row = screen.getByRole("row", { name: /kl. 18-19/ });
     expect(within(row).getByText("0,90 kr./kWh")).toBeInTheDocument();
   });
+
+  it("shows both 02 hours on the day summer time ends", () => {
+    // Arrange: 00:00 and 01:00 UTC on 25.10.2026 are both 02:00 in Denmark, so the labels
+    // are the same and only the key tells them apart.
+    const twoHoursAtTwo: HourBar[] = [
+      {
+        key: "2026-10-25T00:00:00.000Z",
+        label: "02",
+        rangeLabel: "kl. 02-03",
+        value: 0.5,
+        valueLabel: "0,50 kr./kWh",
+      },
+      {
+        key: "2026-10-25T01:00:00.000Z",
+        label: "02",
+        rangeLabel: "kl. 02-03",
+        value: 0.7,
+        valueLabel: "0,70 kr./kWh",
+      },
+    ];
+
+    // Act
+    renderPriceChart(twoHoursAtTwo);
+
+    // Assert
+    const rows = screen.getAllByRole("row", { name: /kl. 02-03/ });
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("0,50 kr./kWh")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("0,70 kr./kWh")).toBeInTheDocument();
+  });
 });

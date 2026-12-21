@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     // Playwright output (reports and traces).
     "test-results/**",
     "playwright-report/**",
+    // Worktrees of parallel agents, which run their own checks.
+    ".claude/**",
   ]),
 ]);
 
