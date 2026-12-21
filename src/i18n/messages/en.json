@@ -25,6 +25,7 @@
   },
   "usage": {
     "title": "Usage",
+    "severalMeters": "Showing usage from only one of your {count} electricity meters.",
     "totalLabel": "Total for the period",
     "perDay": "Usage per day (kWh)",
     "perHour": "Usage per hour (kWh), {day}",

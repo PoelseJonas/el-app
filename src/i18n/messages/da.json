@@ -25,6 +25,7 @@
   },
   "usage": {
     "title": "Forbrug",
+    "severalMeters": "Viser kun forbrug fra én af dine {count} elmålere.",
     "totalLabel": "I alt i perioden",
     "perDay": "Forbrug pr. dag (kWh)",
     "perHour": "Forbrug pr. time (kWh), {day}",

@@ -21,9 +21,12 @@ export function UsageWeek({ week }: { week: ConsumptionWeek }) {
 
   if (week.totalKwh === undefined) {
     return (
-      <StatusMessage kind="empty" title={t("empty.title")}>
-        {t("empty.text")}
-      </StatusMessage>
+      <div className="flex flex-col gap-4">
+        <SeveralMetersNote meterCount={week.electricityMeterCount} />
+        <StatusMessage kind="empty" title={t("empty.title")}>
+          {t("empty.text")}
+        </StatusMessage>
+      </div>
     );
   }
 
@@ -37,6 +40,7 @@ export function UsageWeek({ week }: { week: ConsumptionWeek }) {
 
   return (
     <div className="flex flex-col gap-8">
+      <SeveralMetersNote meterCount={week.electricityMeterCount} />
       <section>
         <p className="mb-2 text-subheadline text-muted-foreground">
           {format.period(week.period)}
@@ -70,6 +74,18 @@ export function UsageWeek({ week }: { week: ConsumptionWeek }) {
         </p>
       </section>
     </div>
+  );
+}
+
+/** Also shown when there is no data: one of the other meters may have some. */
+function SeveralMetersNote({ meterCount }: { meterCount: number }) {
+  const t = useTranslations("usage");
+  if (meterCount <= 1) return null;
+
+  return (
+    <p className="text-subheadline text-muted-foreground">
+      {t("severalMeters", { count: meterCount })}
+    </p>
   );
 }
 
