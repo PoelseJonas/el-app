@@ -4,12 +4,21 @@ import { PageHeader } from "@/components/layout/page-header";
 import { themes } from "@/components/layout/theme";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { locales } from "@/i18n/config";
-import { setLocale, setTheme } from "./actions";
+import { availableSourceIds } from "@/lib/services/choose-consumption-source";
+import { consumptionSources, type ConsumptionSourceId } from "@/lib/sources";
+import { setConsumptionSource, setLocale, setTheme } from "./actions";
+import { getSavedConsumptionSource } from "./get-saved-consumption-source";
+
+// Object.keys() only promises strings, but the registry's keys are exactly these ids.
+const consumptionSourceIds = Object.keys(
+  consumptionSources,
+) as ConsumptionSourceId[];
 
 export default async function SettingsPage() {
   const t = await getTranslations("settings");
   const locale = await getLocale();
   const theme = await getSavedTheme();
+  const source = await getSavedConsumptionSource();
 
   // Each language is named in its own language ("Dansk", "English"), so it can be found
   // even when the UI is in a language the user does not read.
@@ -21,6 +30,15 @@ export default async function SettingsPage() {
     value,
     label: t(`theme.${value}`),
   }));
+  const availableIds = availableSourceIds(consumptionSources);
+  const sourceOptions = consumptionSourceIds.map((value) => ({
+    value,
+    label: t(`consumptionSource.${value}`),
+    disabled: !availableIds.includes(value),
+  }));
+  const sourceNote = consumptionSources.eloverblik
+    ? undefined
+    : t("consumptionSource.eloverblikNeedsToken");
 
   return (
     <>
@@ -39,6 +57,14 @@ export default async function SettingsPage() {
           legend={t("theme.label")}
           value={theme}
           options={themeOptions}
+        />
+        <SegmentedControl
+          action={setConsumptionSource}
+          name="consumptionSource"
+          legend={t("consumptionSource.label")}
+          value={source.id}
+          options={sourceOptions}
+          note={sourceNote}
         />
       </div>
     </>

@@ -68,6 +68,12 @@
       "system": "System",
       "light": "Lys",
       "dark": "Mørk"
+    },
+    "consumptionSource": {
+      "label": "Datakilde for forbrug",
+      "eloverblik": "Eloverblik",
+      "demo": "Eksempeldata",
+      "eloverblikNeedsToken": "Eloverblik kan først vælges, når appen er sat op med et token fra eloverblik.dk."
     }
   },
   "units": {

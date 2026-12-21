@@ -68,6 +68,12 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
+    },
+    "consumptionSource": {
+      "label": "Usage data source",
+      "eloverblik": "Eloverblik",
+      "demo": "Sample data",
+      "eloverblikNeedsToken": "Eloverblik can be chosen once the app is set up with a token from eloverblik.dk."
     }
   },
   "units": {

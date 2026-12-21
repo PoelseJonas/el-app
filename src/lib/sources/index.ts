@@ -58,6 +58,3 @@ function createEloverblik(env: Env): ConsumptionSource | undefined {
 }
 
 // #endregion
-
-// Until the usage page uses the source chosen in settings.
-export const consumptionSource: ConsumptionSource = consumptionSources.demo;
