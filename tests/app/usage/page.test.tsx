@@ -2,7 +2,11 @@ import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/helpers/render-with-intl";
 import UsagePage from "@/app/usage/page";
-import { AuthExpiredError, SourceUnavailableError } from "@/lib/domain/errors";
+import {
+  AuthExpiredError,
+  MeterAccessError,
+  SourceUnavailableError,
+} from "@/lib/domain/errors";
 import type { ConsumptionSource } from "@/lib/domain/sources";
 import { createDemoConsumptionSource } from "@/lib/sources/demo/demo-consumption-source";
 
@@ -73,6 +77,39 @@ describe("UsagePage", () => {
 
     // Assert
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("asks the user to check the meter when there is no access to it", async () => {
+    // Arrange
+    consumptionSources.eloverblik = fakeEloverblik(
+      new MeterAccessError("eloverblik/gettimeseries"),
+    );
+
+    // Act
+    renderWithIntl(await UsagePage());
+
+    // Assert
+    expect(
+      screen.getByRole("heading", { name: "Forbrug" }),
+    ).toBeInTheDocument();
+    const message = screen.getByRole("alert");
+    expect(message).toHaveTextContent("Appen har ikke adgang til din måler");
+    expect(message).toHaveTextContent("Tjek den på eloverblik.dk.");
+  });
+
+  it("offers neither sample data nor a retry when there is no access to the meter", async () => {
+    // Arrange
+    consumptionSources.eloverblik = fakeEloverblik(
+      new MeterAccessError("eloverblik/gettimeseries"),
+    );
+
+    // Act
+    renderWithIntl(await UsagePage());
+
+    // Assert: waiting does not help, and made-up numbers would hide the problem.
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("leaves other errors to the error page", async () => {

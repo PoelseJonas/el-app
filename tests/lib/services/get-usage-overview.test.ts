@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AuthExpiredError,
+  MeterAccessError,
   RateLimitedError,
   SourceUnavailableError,
 } from "@/lib/domain/errors";
@@ -54,8 +55,11 @@ describe("getUsageOverview", () => {
     const usage = await getUsageOverview(source, demoSource(), now);
 
     // Assert
-    expect(usage.demoReason).toBeUndefined();
-    expect(usage.week.totalKwh).toBe(2 * HOURS_IN_WEEK);
+    expect(usage).not.toHaveProperty("demoReason");
+    expect(usage).toMatchObject({
+      status: "ready",
+      week: { totalKwh: 2 * HOURS_IN_WEEK },
+    });
   });
 
   it("says that demo data is the chosen source", async () => {
@@ -66,7 +70,7 @@ describe("getUsageOverview", () => {
     const usage = await getUsageOverview(demo, demo, now);
 
     // Assert
-    expect(usage.demoReason).toBe("demoSource");
+    expect(usage).toMatchObject({ status: "ready", demoReason: "demoSource" });
   });
 
   it("shows demo data and says why when the token has expired", async () => {
@@ -77,8 +81,11 @@ describe("getUsageOverview", () => {
     const usage = await getUsageOverview(source, demoSource(), now);
 
     // Assert
-    expect(usage.demoReason).toBe("tokenExpired");
-    expect(usage.week.totalKwh).toBe(HOURS_IN_WEEK);
+    expect(usage).toMatchObject({
+      status: "ready",
+      demoReason: "tokenExpired",
+      week: { totalKwh: HOURS_IN_WEEK },
+    });
   });
 
   it("falls back also when the token is refused while fetching consumption", async () => {
@@ -94,7 +101,26 @@ describe("getUsageOverview", () => {
     const usage = await getUsageOverview(source, demoSource(), now);
 
     // Assert
-    expect(usage.demoReason).toBe("tokenExpired");
+    expect(usage).toMatchObject({
+      status: "ready",
+      demoReason: "tokenExpired",
+    });
+  });
+
+  it("says that there is no access to the meter, without any numbers", async () => {
+    // Arrange
+    const source: ConsumptionSource = {
+      ...realSource(),
+      getConsumption: async () => {
+        throw new MeterAccessError("eloverblik/gettimeseries");
+      },
+    };
+
+    // Act
+    const usage = await getUsageOverview(source, demoSource(), now);
+
+    // Assert: exactly this, so neither demo data nor a reason for it.
+    expect(usage).toEqual({ status: "noMeterAccess" });
   });
 
   it.each([

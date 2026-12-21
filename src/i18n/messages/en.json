@@ -48,6 +48,10 @@
       "title": "Your usage could not be loaded",
       "text": "Wait a moment and try again."
     },
+    "noMeterAccess": {
+      "title": "The app does not have access to your meter",
+      "text": "Check it on eloverblik.dk."
+    },
     "demo": {
       "demoSource": {
         "title": "You are seeing sample data",

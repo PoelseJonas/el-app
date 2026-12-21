@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { DemoBanner } from "@/components/features/consumption/demo-banner";
 import { UsageWeek } from "@/components/features/consumption/usage-week";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatusMessage } from "@/components/ui/status-message";
 import {
   getUsageOverview,
   type UsageOverview,
@@ -13,7 +14,20 @@ import { getSavedConsumptionSource } from "../settings/get-saved-consumption-sou
 /** "Forbrug": electricity use per day and hour for the last 7 days. */
 export default async function UsagePage() {
   const t = await getTranslations("usage");
-  const { week, demoReason } = await loadUsageOverview();
+  const usage = await loadUsageOverview();
+
+  if (usage.status === "noMeterAccess") {
+    return (
+      <>
+        <PageHeader title={t("title")} />
+        <StatusMessage kind="error" title={t("noMeterAccess.title")}>
+          {t("noMeterAccess.text")}
+        </StatusMessage>
+      </>
+    );
+  }
+
+  const { week, demoReason } = usage;
 
   return (
     <>

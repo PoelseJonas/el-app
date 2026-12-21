@@ -48,6 +48,10 @@
       "title": "Dit forbrug kunne ikke hentes",
       "text": "Vent lidt, og prøv igen."
     },
+    "noMeterAccess": {
+      "title": "Appen har ikke adgang til din måler",
+      "text": "Tjek den på eloverblik.dk."
+    },
     "demo": {
       "demoSource": {
         "title": "Du ser eksempeldata",
