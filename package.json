@@ -9,6 +9,7 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
+    "phone": "node scripts/phone.mts",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
