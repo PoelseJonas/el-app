@@ -32,15 +32,21 @@ export const tokenResponseSchema = z.object({
   errorCode: z.number().nullish(),
 });
 
-/** GET /meteringpoints/meteringpoints. */
+/**
+ * GET /meteringpoints/meteringpoints. Swagger allows null for the list and for each ID. A
+ * response without `result` at all is still refused, since it could be an error we do not know.
+ */
 export const meteringPointsResponseSchema = z.object({
-  result: z.array(
-    z.object({
-      meteringPointId: z.string().min(1),
-      typeOfMP: z.string().nullish(),
-      isMovedOut: z.boolean().nullish(),
-    }),
-  ),
+  result: z
+    .array(
+      z.object({
+        meteringPointId: z.string().nullish(),
+        typeOfMP: z.string().nullish(),
+        isMovedOut: z.boolean().nullish(),
+      }),
+    )
+    .nullable()
+    .transform((meters) => meters ?? []),
 });
 export type MeteringPointsResponse = z.infer<
   typeof meteringPointsResponseSchema

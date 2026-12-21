@@ -54,7 +54,10 @@ export function mapMeteringPoints(
   const ids = response.result
     .filter((meter) => meter.typeOfMP === CONSUMPTION_METER)
     .filter((meter) => !meter.isMovedOut)
-    .map((meter) => meter.meteringPointId)
+    // Without an ID we cannot ask for the meter's data, so such a meter is skipped.
+    .flatMap(({ meteringPointId }) =>
+      meteringPointId ? [meteringPointId] : [],
+    )
     .sort();
 
   return ids.map((id, index) => ({

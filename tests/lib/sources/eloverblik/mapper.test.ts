@@ -153,6 +153,44 @@ describe("mapMeteringPoints", () => {
     expect(meteringPoints).toHaveLength(1);
   });
 
+  it("reads null instead of a list as no meters", () => {
+    // Arrange: Swagger allows null for the list.
+    const response = meteringPointsResponseSchema.parse({ result: null });
+
+    // Act
+    const meteringPoints = mapMeteringPoints(response);
+
+    // Assert
+    expect(meteringPoints).toEqual([]);
+  });
+
+  it.each([null, ""])(
+    "skips a meter with the ID %j, but keeps the rest",
+    (id) => {
+      // Arrange: Swagger allows null for the ID. Without one we cannot ask for its data.
+      const response = meteringPointsResponseSchema.parse({
+        result: [rawMeter(id), rawMeter(METER_ID)],
+      });
+
+      // Act
+      const meteringPoints = mapMeteringPoints(response);
+
+      // Assert
+      expect(meteringPoints.map((meter) => meter.id)).toEqual([METER_ID]);
+    },
+  );
+
+  it("refuses a response without a list, which could be an unknown error", () => {
+    // Arrange
+    const response = { errorCode: 20011 };
+
+    // Act
+    const result = meteringPointsResponseSchema.safeParse(response);
+
+    // Assert
+    expect(result.success).toBe(false);
+  });
+
   it("drops address and names already when validating", () => {
     // Arrange
     const personalData = /Falsk/;
