@@ -40,6 +40,12 @@ export interface EloverblikOptions {
 
 const DEFAULT_BASE_URL = "https://api.eloverblik.dk/customerapi/api";
 
+/**
+ * How long one call may take, including reading the answer. The number is this project's own
+ * choice, not a limit from Energinet: long enough for a slow answer, short enough to wait for.
+ */
+const TIMEOUT_MS = 10_000;
+
 /** One data call. `source` names it in errors, since the URL is never shown. */
 interface DataRequest {
   source: string;
@@ -178,6 +184,8 @@ export function createEloverblikConsumptionSource({
         body: body ? JSON.stringify(body) : undefined,
         // Tokens and personal data must not end up in a shared or on-disk fetch cache.
         cache: "no-store",
+        // Covers the whole call: fetch also stops reading the body when the signal is aborted.
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
       throw new SourceUnavailableError(source, "network");
@@ -208,20 +216,32 @@ async function readJson<T>(
   schema: z.ZodType<T>,
   source: string,
 ): Promise<T> {
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    throw new SourceUnavailableError(source, "invalid-response");
-  }
-
-  const result = schema.safeParse(data);
+  const result = schema.safeParse(
+    parseJson(await readText(response, source), source),
+  );
   if (!result.success) {
     throw new SourceUnavailableError(source, "invalid-response", undefined, {
       cause: new Error(describeIssues(result.error)),
     });
   }
   return result.data;
+}
+
+/** Fails when the connection is lost or the time runs out halfway through the body. */
+async function readText(response: Response, source: string): Promise<string> {
+  try {
+    return await response.text();
+  } catch {
+    throw new SourceUnavailableError(source, "network");
+  }
+}
+
+function parseJson(text: string, source: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new SourceUnavailableError(source, "invalid-response");
+  }
 }
 
 /** "result.0.success: invalid_type". Paths come from our own schemas, so they hold no data. */

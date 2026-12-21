@@ -20,7 +20,7 @@ const BODY_TEXT = "text-from-the-response-body";
 const day = dayRange(new Date("2026-12-01T12:00:00Z"));
 const now = () => new Date("2026-12-21T12:00:00Z");
 
-type Answer = () => Response | Promise<Response>;
+type Answer = (init?: RequestInit) => Response | Promise<Response>;
 
 const json =
   (body: unknown): Answer =>
@@ -48,7 +48,7 @@ function setup({
   const fetchFn = vi.fn(async (input: string | URL | Request, init) => {
     const path = String(input).replace(BASE_URL, "");
     calls.push({ path, init });
-    return answerFrom(path === "/token" ? tokenAnswers : dataAnswers)();
+    return answerFrom(path === "/token" ? tokenAnswers : dataAnswers)(init);
   }) as Fetch;
 
   const source = createEloverblikConsumptionSource({
@@ -60,6 +60,45 @@ function setup({
   const tokenCalls = () => calls.filter((call) => call.path === "/token");
   const dataCalls = () => calls.filter((call) => call.path !== "/token");
   return { source, tokenCalls, dataCalls };
+}
+
+/**
+ * Puts the timeout under the test's control, so nothing waits in real time. The two answers
+ * below let it run out at the exact moment they describe.
+ */
+function controlledTimeout() {
+  const controller = new AbortController();
+  const timeout = vi
+    .spyOn(AbortSignal, "timeout")
+    .mockReturnValue(controller.signal);
+  const expire = () =>
+    controller.abort(new DOMException("timed out", "TimeoutError"));
+
+  /** The server never answers. Like real fetch, only the signal can end the wait. */
+  const neverAnswers = (init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      const signal = init?.signal;
+      signal?.addEventListener("abort", () => reject(signal.reason));
+      expire();
+    });
+
+  /** Status 200 arrives, but the body stops halfway. */
+  const neverFinishes = (init?: RequestInit) => {
+    const body = new ReadableStream(
+      {
+        pull(stream) {
+          const signal = init?.signal;
+          signal?.addEventListener("abort", () => stream.error(signal.reason));
+          expire();
+        },
+      },
+      // Nothing is read ahead, so pull() runs when the client starts reading the body.
+      { highWaterMark: 0 },
+    );
+    return new Response(body);
+  };
+
+  return { timeout, neverAnswers, neverFinishes };
 }
 
 const authorization = (call: { init?: RequestInit }) =>
@@ -333,6 +372,40 @@ describe("other errors", () => {
       });
     },
   );
+});
+
+describe("timeout", () => {
+  it.each([
+    ["the token call never answers", "token", "neverAnswers"],
+    ["the token answer never finishes", "token", "neverFinishes"],
+    ["the data call never answers", "data", "neverAnswers"],
+    ["the data answer never finishes", "data", "neverFinishes"],
+  ] as const)("gives a network error when %s", async (_n, call, problem) => {
+    // Arrange
+    const answers = controlledTimeout();
+    const { source } = setup({ [call]: [answers[problem]] });
+
+    // Act
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    expect(error).toMatchObject({
+      name: "SourceUnavailableError",
+      reason: "network",
+    });
+  });
+
+  it("allows 10 seconds for each call", async () => {
+    // Arrange
+    const { timeout } = controlledTimeout();
+    const { source } = setup();
+
+    // Act
+    await source.getConsumption(day, METER_ID);
+
+    // Assert: one for the token call and one for the data call.
+    expect(timeout.mock.calls).toEqual([[10_000], [10_000]]);
+  });
 });
 
 describe("secrets in errors", () => {
