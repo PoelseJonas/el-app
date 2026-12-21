@@ -1,40 +1,33 @@
-import { Database } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
+import { DemoBanner } from "@/components/features/consumption/demo-banner";
 import { UsageWeek } from "@/components/features/consumption/usage-week";
 import { PageHeader } from "@/components/layout/page-header";
-import { Banner } from "@/components/ui/banner";
-import type { ConsumptionSource } from "@/lib/domain/sources";
 import {
-  getConsumptionWeek,
-  type ConsumptionWeek,
-} from "@/lib/services/get-consumption-week";
+  getUsageOverview,
+  type UsageOverview,
+} from "@/lib/services/get-usage-overview";
+import { consumptionSources } from "@/lib/sources";
 import { getSavedConsumptionSource } from "../settings/get-saved-consumption-source";
 
 /** "Forbrug": electricity use per day and hour for the last 7 days. */
 export default async function UsagePage() {
   const t = await getTranslations("usage");
-  const source = await getSavedConsumptionSource();
-  const week = await loadConsumptionWeek(source);
-  const isDemo = source.id === "demo";
+  const { week, demoReason } = await loadUsageOverview();
 
   return (
     <>
-      {isDemo && (
-        <Banner title={t("demo.title")} icon={<Database />}>
-          {t("demo.text")}
-        </Banner>
-      )}
+      {demoReason && <DemoBanner reason={demoReason} />}
       <PageHeader title={t("title")} />
       <UsageWeek week={week} />
     </>
   );
 }
 
-async function loadConsumptionWeek(
-  source: ConsumptionSource,
-): Promise<ConsumptionWeek> {
+async function loadUsageOverview(): Promise<UsageOverview> {
   // "Now" differs per request, so wait for the request before reading the clock.
   await connection();
-  return getConsumptionWeek(source, new Date());
+  const source = await getSavedConsumptionSource();
+
+  return getUsageOverview(source, consumptionSources.demo, new Date());
 }

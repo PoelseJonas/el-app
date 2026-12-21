@@ -48,8 +48,14 @@
       "text": "Vent lidt, og prøv igen."
     },
     "demo": {
-      "title": "Du ser eksempeldata",
-      "text": "Tallene er opdigtede og er ikke dit eget forbrug."
+      "demoSource": {
+        "title": "Du ser eksempeldata",
+        "text": "Tallene er opdigtede og er ikke dit eget forbrug."
+      },
+      "tokenExpired": {
+        "title": "Dit token er udløbet eller ugyldigt",
+        "text": "Du ser eksempeldata, ikke dit eget forbrug. Opret et nyt token på eloverblik.dk for at se dine egne tal."
+      }
     }
   },
   "insights": {
