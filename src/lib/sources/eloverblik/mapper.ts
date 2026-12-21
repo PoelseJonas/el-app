@@ -44,7 +44,8 @@ const UNAVAILABLE_QUALITIES: QuantityPoint["out_Quantity.quality"][] = [
 // #region Public API
 
 /**
- * Consumption meters only. The label is just a number, because it may reach the browser and the
+ * Consumption meters the customer still uses. A meter from an old home would hide the current one,
+ * since the app shows the first meter. The label is just a number, because it may reach the browser and the
  * address, names and ID are personal data. Sorted by ID, so a meter keeps its number.
  */
 export function mapMeteringPoints(
@@ -52,6 +53,7 @@ export function mapMeteringPoints(
 ): MeteringPoint[] {
   const ids = response.result
     .filter((meter) => meter.typeOfMP === CONSUMPTION_METER)
+    .filter((meter) => !meter.isMovedOut)
     .map((meter) => meter.meteringPointId)
     .sort();
 

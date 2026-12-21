@@ -38,6 +38,7 @@ export const meteringPointsResponseSchema = z.object({
     z.object({
       meteringPointId: z.string().min(1),
       typeOfMP: z.string().nullish(),
+      isMovedOut: z.boolean().nullish(),
     }),
   ),
 });

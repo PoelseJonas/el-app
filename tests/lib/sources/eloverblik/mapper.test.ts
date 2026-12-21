@@ -36,6 +36,12 @@ const rawPoint = (
   "out_Quantity.quality": quality,
 });
 
+const rawMeter = (meteringPointId: string | null, overrides = {}) => ({
+  meteringPointId,
+  typeOfMP: "E17",
+  ...overrides,
+});
+
 const rawPoints = (count: number) =>
   Array.from({ length: count }, (_, index) => rawPoint(index + 1));
 
@@ -103,6 +109,48 @@ describe("mapMeteringPoints", () => {
         label: "Eloverblik 2",
       },
     ]);
+  });
+
+  it("leaves out meters the customer has moved out of", () => {
+    // Arrange: the old meter has the lowest ID, so it used to be chosen first.
+    const response = meteringPointsResponseSchema.parse({
+      result: [
+        rawMeter("000000000000000001", { isMovedOut: true }),
+        rawMeter("000000000000000002", { isMovedOut: false }),
+      ],
+    });
+
+    // Act
+    const meteringPoints = mapMeteringPoints(response);
+
+    // Assert
+    expect(meteringPoints.map(({ id }) => id)).toEqual(["000000000000000002"]);
+  });
+
+  it("returns an empty list when the customer has moved out of all meters", () => {
+    // Arrange
+    const response = meteringPointsResponseSchema.parse({
+      result: [rawMeter(METER_ID, { isMovedOut: true })],
+    });
+
+    // Act
+    const meteringPoints = mapMeteringPoints(response);
+
+    // Assert
+    expect(meteringPoints).toEqual([]);
+  });
+
+  it("counts a meter as active when nothing says the customer moved out", () => {
+    // Arrange
+    const response = meteringPointsResponseSchema.parse({
+      result: [rawMeter(METER_ID)],
+    });
+
+    // Act
+    const meteringPoints = mapMeteringPoints(response);
+
+    // Assert
+    expect(meteringPoints).toHaveLength(1);
   });
 
   it("drops address and names already when validating", () => {
