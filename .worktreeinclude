@@ -1,0 +1,5 @@
+# Private files that Claude Code copies into new worktrees (Git ignores them, so they would
+# be missing there). Secrets are left out on purpose: agents in worktrees use demo data.
+/AGENTS.md
+/CLAUDE.md
+/docs/**
