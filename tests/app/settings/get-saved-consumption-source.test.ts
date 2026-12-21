@@ -11,16 +11,32 @@ vi.mock("next/headers", () => ({
     },
   }),
 }));
-// No Eloverblik source, as when there is no token, whatever the test computer has set up.
-vi.mock("@/lib/sources", () => ({
-  consumptionSources: { eloverblik: undefined, demo: { id: "demo" } },
-}));
+// Each test decides which sources are set up, whatever the test computer has a token for.
+const consumptionSources = vi.hoisted(
+  (): Record<string, { id: string } | undefined> => ({}),
+);
+vi.mock("@/lib/sources", () => ({ consumptionSources }));
 
 beforeEach(() => {
   requestCookies.clear();
+  // Same order as the real registry: without a token only demo is available.
+  consumptionSources.eloverblik = undefined;
+  consumptionSources.demo = { id: "demo" };
 });
 
 describe("getSavedConsumptionSource", () => {
+  it("gives the saved source, also when it is not the default", async () => {
+    // Arrange: with a token Eloverblik is the default, so only the cookie can give demo.
+    consumptionSources.eloverblik = { id: "eloverblik" };
+    requestCookies.set("CONSUMPTION_SOURCE", "demo");
+
+    // Act
+    const source = await getSavedConsumptionSource();
+
+    // Assert
+    expect(source.id).toBe("demo");
+  });
+
   it.each(["eloverblik", "nonsense"])(
     "gives the default, not an error, when the cookie says %j",
     async (savedId) => {
