@@ -61,4 +61,67 @@ describe("parseEnv", () => {
     // Assert
     expect(parse).toThrow(/ELOVERBLIK_BASE_URL/);
   });
+
+  it.each([
+    "https://api.eloverblik.dk/customerapi/api",
+    "http://localhost:4010/api",
+    "http://127.0.0.1:4010/api",
+    "http://[::1]:4010/api",
+  ])(
+    "accepts an Eloverblik address the token can safely be sent to: %s",
+    (url) => {
+      // Arrange
+      const variables = { ELOVERBLIK_BASE_URL: url };
+
+      // Act
+      const env = parseEnv(variables);
+
+      // Assert
+      expect(env.ELOVERBLIK_BASE_URL).toBe(url);
+    },
+  );
+
+  // The last four only look like this computer.
+  it.each([
+    "http://api.eloverblik.dk/customerapi/api",
+    "ftp://localhost/api",
+    "http://localhost.example.com",
+    "http://localhost@example.com",
+    "http://127.0.0.1.example.com",
+    "http://example.com/localhost",
+  ])("refuses to send the Eloverblik token unencrypted to %s", (url) => {
+    // Arrange
+    const variables = { ELOVERBLIK_BASE_URL: url };
+
+    // Act
+    const parse = () => parseEnv(variables);
+
+    // Assert
+    expect(parse).toThrow(/must use https[^]*ELOVERBLIK_BASE_URL/);
+  });
+
+  it("does not show the token when the Eloverblik address is refused", () => {
+    // Arrange
+    const variables = {
+      ELOVERBLIK_BASE_URL: "http://example.com",
+      ELOVERBLIK_REFRESH_TOKEN: "fake-secret-token",
+    };
+
+    // Act
+    const parse = () => parseEnv(variables);
+
+    // Assert: the error is thrown (first line), but without the token.
+    expect(parse).toThrow(/^(?![^]*fake-secret-token)[^]*ELOVERBLIK_BASE_URL/);
+  });
+
+  it("still accepts http for Energi Data Service, which gets no token", () => {
+    // Arrange
+    const variables = { ENERGIDATA_BASE_URL: "http://example.com" };
+
+    // Act
+    const env = parseEnv(variables);
+
+    // Assert
+    expect(env.ENERGIDATA_BASE_URL).toBe("http://example.com");
+  });
 });
