@@ -35,6 +35,21 @@ export class AuthExpiredError extends Error {
   }
 }
 
+/**
+ * The source gives no access to the meter's data. Waiting does not help: the customer has to give
+ * access to the meter again.
+ */
+export class MeterAccessError extends Error {
+  override readonly name = "MeterAccessError";
+
+  constructor(
+    /** Which call was refused, e.g. "eloverblik/gettimeseries". Never the metering point ID. */
+    readonly source: string,
+  ) {
+    super(`${source}: no access to the meter`);
+  }
+}
+
 /** The source asked us to slow down (HTTP 429). Nothing is retried automatically. */
 export class RateLimitedError extends Error {
   override readonly name = "RateLimitedError";

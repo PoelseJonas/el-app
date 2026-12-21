@@ -4,7 +4,7 @@
 // Anything we do not understand becomes an error, never a guess: a wrong number would look just
 // as real as a right one in the UI. Error causes hold codes only, never IDs or values.
 
-import { SourceUnavailableError } from "@/lib/domain/errors";
+import { MeterAccessError, SourceUnavailableError } from "@/lib/domain/errors";
 import type {
   ConsumptionPoint,
   DateRange,
@@ -33,6 +33,16 @@ const NO_DATA_CODES = [
   30015, // NoDataAvailable
   30018, // MeteringPointDataNotAvailableForTheRequestedPeriod
 ];
+
+/** Error codes that mean we may not read the meter, so trying again later does not help. */
+const NO_ACCESS_CODES = [
+  20010, // RelationNotFound
+  30010, // DateNotCoveredByAuthorization: Swagger gives the same advice as for 30016
+  30016, // RelationHasExpired
+  40014, // "no authorization found"
+];
+
+const SOURCE = "eloverblik/gettimeseries";
 
 const HOURLY = "PT1H";
 const MS_PER_HOUR = 60 * 60_000;
@@ -117,6 +127,9 @@ function timeSeriesOf(result: TimeSeriesResult) {
   if (!result.success) {
     const code = result.errorCode ?? "missing";
     if (NO_DATA_CODES.some((noData) => noData === code)) return [];
+    if (NO_ACCESS_CODES.some((noAccess) => noAccess === code)) {
+      throw new MeterAccessError(SOURCE);
+    }
     throw invalidResponse(`Eloverblik error code ${code}`);
   }
   if (!result.MyEnergyData_MarketDocument) {
@@ -184,12 +197,9 @@ function withoutRepeatedHours(points: ConsumptionPoint[]): ConsumptionPoint[] {
 }
 
 function invalidResponse(why: string): SourceUnavailableError {
-  return new SourceUnavailableError(
-    "eloverblik/gettimeseries",
-    "invalid-response",
-    undefined,
-    { cause: new Error(why) },
-  );
+  return new SourceUnavailableError(SOURCE, "invalid-response", undefined, {
+    cause: new Error(why),
+  });
 }
 
 // #endregion

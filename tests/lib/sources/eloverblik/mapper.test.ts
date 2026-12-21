@@ -362,9 +362,30 @@ describe("mapConsumption", () => {
     expect(points).toEqual([]);
   });
 
+  it.each([
+    ["no relation to the meter", 20010],
+    ["a period the authorization does not cover", 30010],
+    ["an expired relation", 30016],
+    ["no authorization", 40014],
+  ])("throws MeterAccessError for %s (%i)", (_name, errorCode) => {
+    // Arrange
+    const response = parse(rejected(errorCode));
+
+    // Act
+    const act = () => mapConsumption(response, METER_ID, normalDay);
+
+    // Assert
+    expect(act).toThrow(
+      expect.objectContaining({
+        name: "MeterAccessError",
+        source: "eloverblik/gettimeseries",
+      }),
+    );
+  });
+
   it("throws with the code, but not the text, when the meter is rejected", () => {
     // Arrange
-    const response = parse(rejected(20010));
+    const response = parse(rejected(20011));
 
     // Act
     const act = () => mapConsumption(response, METER_ID, normalDay);
@@ -374,7 +395,7 @@ describe("mapConsumption", () => {
       expect.objectContaining({
         name: "SourceUnavailableError",
         reason: "invalid-response",
-        cause: new Error("Eloverblik error code 20010"),
+        cause: new Error("Eloverblik error code 20011"),
       }),
     );
   });
@@ -473,12 +494,12 @@ describe("personal data in mapper errors", () => {
       () => parse(rawResult([], { id: OTHER_METER_ID })),
     ],
     [
-      "Eloverblik error code 20010",
+      "Eloverblik error code 20011",
       () =>
         parse(
           rawResult([], {
             success: false,
-            errorCode: 20010,
+            errorCode: 20011,
             errorText: `${RESPONSE_TEXT} ${METER_ID}`,
             stackTrace: `${RESPONSE_TEXT} ${METER_ID}`,
           }),

@@ -681,17 +681,18 @@ describe("secrets in errors", () => {
   const unknownShape = json({
     result: [{ [ACCESS_TOKEN]: METER_ID, id: METER_ID, success: BODY_TEXT }],
   });
-  const rejectedMeter = json({
-    result: [
-      {
-        success: false,
-        errorCode: 20010,
-        errorText: SECRETS.join(" "),
-        stackTrace: SECRETS.join(" "),
-        id: METER_ID,
-      },
-    ],
-  });
+  const rejectedMeter = (errorCode: number) =>
+    json({
+      result: [
+        {
+          success: false,
+          errorCode,
+          errorText: SECRETS.join(" "),
+          stackTrace: SECRETS.join(" "),
+          id: METER_ID,
+        },
+      ],
+    });
 
   it.each<[string, string, { token?: Answer[]; data?: Answer[] }]>([
     ["token: 401", "AuthExpiredError", { token: [status(401)] }],
@@ -721,7 +722,12 @@ describe("secrets in errors", () => {
     [
       "data: rejected meter",
       "SourceUnavailableError",
-      { data: [rejectedMeter] },
+      { data: [rejectedMeter(20011)] },
+    ],
+    [
+      "data: no access to the meter",
+      "MeterAccessError",
+      { data: [rejectedMeter(20010)] },
     ],
   ])(
     "never contain tokens, IDs or response text (%s)",
