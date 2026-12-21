@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseEnv } from "@/lib/config/env";
+import { chooseConsumptionSource } from "@/lib/services/choose-consumption-source";
 import { createConsumptionSources } from "@/lib/sources";
 
 afterEach(() => {
@@ -29,6 +30,19 @@ describe("createConsumptionSources", () => {
     // Assert: the id is what the cookie holds, so it has to match the key.
     expect(sources.eloverblik?.id).toBe("eloverblik");
     expect(sources.demo.id).toBe("demo");
+  });
+
+  it("makes Eloverblik the default when there is a token", () => {
+    // Arrange: the order in the registry decides, so the real registry is used here.
+    const env = parseEnv({ ELOVERBLIK_REFRESH_TOKEN: "fake-token" });
+    const sources = createConsumptionSources(env);
+    const nothingSaved = undefined;
+
+    // Act
+    const source = chooseConsumptionSource(sources, nothingSaved);
+
+    // Assert
+    expect(source.id).toBe("eloverblik");
   });
 
   it("calls the Eloverblik address from the environment", async () => {
