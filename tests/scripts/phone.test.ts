@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withoutSecrets } from "../../scripts/phone.mjs";
+import { networkUrls, withoutSecrets } from "../../scripts/phone.mjs";
 
 describe("withoutSecrets", () => {
   it("empties the Eloverblik token, so the phone only gets demo data", () => {
@@ -33,5 +33,24 @@ describe("withoutSecrets", () => {
 
     // Assert
     expect(phoneEnv.PRICE_AREA).toBe("DK2");
+  });
+});
+
+describe("networkUrls", () => {
+  it("gives the addresses a phone can open, not the ones only this computer can", () => {
+    // Arrange
+    const interfaces = {
+      loopback: [{ address: "127.0.0.1", family: "IPv4", internal: true }],
+      wifi: [
+        { address: "fe80::1", family: "IPv6", internal: false },
+        { address: "192.0.2.10", family: "IPv4", internal: false },
+      ],
+    };
+
+    // Act
+    const urls = networkUrls(interfaces, "3001");
+
+    // Assert
+    expect(urls).toEqual(["http://192.0.2.10:3001"]);
   });
 });

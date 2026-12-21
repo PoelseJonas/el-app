@@ -3,6 +3,7 @@
 // meanwhile. That is why it always runs without secrets and only shows demo data.
 
 import { spawnSync } from "node:child_process";
+import { networkInterfaces, type NetworkInterfaceInfo } from "node:os";
 
 // Not 3000, so it never shares a port with `npm run dev`, which may use a real token.
 const PORT = "3001";
@@ -12,6 +13,21 @@ export function withoutSecrets(
   env: Partial<NodeJS.ProcessEnv>,
 ): Partial<NodeJS.ProcessEnv> {
   return { ...env, ELOVERBLIK_REFRESH_TOKEN: "" };
+}
+
+type Address = Pick<NetworkInterfaceInfo, "address" | "internal"> & {
+  family: string;
+};
+
+/** The addresses other devices can use. Next.js only prints 0.0.0.0, which a phone can't open. */
+export function networkUrls(
+  interfaces: Record<string, Address[] | undefined>,
+  port: string,
+): string[] {
+  return Object.values(interfaces)
+    .flatMap((addresses) => addresses ?? [])
+    .filter(({ family, internal }) => family === "IPv4" && !internal)
+    .map(({ address }) => `http://${address}:${port}`);
 }
 
 function runNext(...args: string[]) {
@@ -26,8 +42,9 @@ function runNext(...args: string[]) {
 // Only when run as a command, not when a test imports the file.
 if (import.meta.main) {
   runNext("build");
+  const urls = networkUrls(networkInterfaces(), PORT).join(" or ");
   console.log(
-    '\nOpen the "Network" address on your phone. Stop with Ctrl+C.\n',
+    `\nOn your phone, open ${urls || "(no network found)"}. Stop with Ctrl+C.\n`,
   );
   runNext("start", "--hostname", "0.0.0.0", "--port", PORT);
 }
