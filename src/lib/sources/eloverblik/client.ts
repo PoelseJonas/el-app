@@ -15,6 +15,7 @@ import type { ConsumptionSource } from "@/lib/domain/sources";
 import type { DateRange } from "@/lib/domain/types";
 import { DANISH_TIME_ZONE, dayRange } from "@/lib/utils/time";
 import type { z } from "zod";
+import { createBusyPause } from "./busy-pause";
 import { mapConsumption, mapMeteringPoints } from "./mapper";
 import {
   meteringPointsResponseSchema,
@@ -78,6 +79,7 @@ export function createEloverblikConsumptionSource({
   now = () => new Date(),
 }: EloverblikOptions): ConsumptionSource {
   const tokens = createTokenCache(fetchAccessToken, now);
+  const busyPause = createBusyPause(now);
 
   return {
     id: "eloverblik",
@@ -181,6 +183,8 @@ export function createEloverblikConsumptionSource({
     source: string,
     body?: unknown,
   ): Promise<Response> {
+    busyPause.check(source);
+
     const headers: Record<string, string> = {
       Authorization: `Bearer ${token}`,
       // The API can also answer in XML.
@@ -203,12 +207,16 @@ export function createEloverblikConsumptionSource({
     }
   }
 
-  /** Turns 429 and other error statuses into typed errors. Nothing is retried. */
+  /**
+   * Turns 429 and other error statuses into typed errors. Nothing is retried, and after 429 or
+   * 503 no new calls are made until the wait is over.
+   */
   function checkStatus(response: Response, source: string): void {
-    if (response.status === 429) {
-      const retryAfter = response.headers.get("Retry-After");
-      throw new RateLimitedError(source, parseRetryAfter(retryAfter, now()));
-    }
+    const { status, headers } = response;
+    const retryAfter = parseRetryAfter(headers.get("Retry-After"), now());
+
+    if (status === 429 || status === 503) busyPause.start(status, retryAfter);
+    if (status === 429) throw new RateLimitedError(source, retryAfter);
     if (!response.ok) {
       throw new SourceUnavailableError(source, "http", response.status);
     }

@@ -511,6 +511,125 @@ describe("other errors", () => {
   );
 });
 
+describe("waiting when Eloverblik is busy", () => {
+  const busy = [
+    ["429 from the token call", "token", 429, { name: "RateLimitedError" }],
+    ["429 from a data call", "data", 429, { name: "RateLimitedError" }],
+    [
+      "503 from the token call",
+      "token",
+      503,
+      { name: "SourceUnavailableError", reason: "http", status: 503 },
+    ],
+    [
+      "503 from a data call",
+      "data",
+      503,
+      { name: "SourceUnavailableError", reason: "http", status: 503 },
+    ],
+  ] as const;
+
+  it.each(busy)(
+    "repeats the error for a minute without new calls after %s",
+    async (_n, call, code, expected) => {
+      // Arrange
+      const { source, tokenCalls, dataCalls, advance } = setup({
+        [call]: [status(code), call === "token" ? tokenOk : seriesOk],
+      });
+      await errorFrom(source.getMeteringPoints());
+      const callsBefore = tokenCalls().length + dataCalls().length;
+      advance(59_999);
+
+      // Act: another kind of call, since the limit is for the whole IP address.
+      const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+      // Assert
+      expect(error).toMatchObject(expected);
+      expect(tokenCalls().length + dataCalls().length).toBe(callsBefore);
+    },
+  );
+
+  it.each(busy)("tries again a minute after %s", async (_n, call, code) => {
+    // Arrange
+    const { source, advance } = setup({
+      [call]: [status(code), call === "token" ? tokenOk : seriesOk],
+    });
+    await errorFrom(source.getConsumption(day, METER_ID));
+    advance(60_000);
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+  });
+
+  it.each([429, 503])(
+    "still waits after a minute when Retry-After on %i is longer",
+    async (code) => {
+      // Arrange
+      const { source, dataCalls, advance } = setup({
+        data: [status(code, { "Retry-After": "120" }), seriesOk],
+      });
+      await errorFrom(source.getConsumption(day, METER_ID));
+      advance(119_999);
+
+      // Act
+      const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+      // Assert
+      expect(error).toBeInstanceOf(Error);
+      expect(dataCalls()).toHaveLength(1);
+    },
+  );
+
+  it("tries again before a minute when Retry-After is shorter", async () => {
+    // Arrange
+    const { source, advance } = setup({
+      data: [status(429, { "Retry-After": "10" }), seriesOk],
+    });
+    await errorFrom(source.getConsumption(day, METER_ID));
+    advance(10_000);
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+  });
+
+  it.each([500, 400])("does not wait after %i", async (code) => {
+    // Arrange
+    const { source } = setup({ data: [status(code), seriesOk] });
+    await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+  });
+
+  it("still says that the token is refused when Eloverblik is also busy", async () => {
+    // Arrange: a slow call ends with 503 after the token has been refused twice elsewhere.
+    const slowAnswer = Promise.withResolvers<Response>();
+    const { source } = setup({
+      token: [json({ result: "token-1" }), json({ result: "token-2" })],
+      data: [() => slowAnswer.promise, status(401)],
+    });
+    const meteringPoints = errorFrom(source.getMeteringPoints());
+    await errorFrom(source.getConsumption(day, METER_ID));
+    slowAnswer.resolve(new Response(null, { status: 503 }));
+    await meteringPoints;
+
+    // Act
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    expect(error).toMatchObject({ name: "AuthExpiredError" });
+  });
+});
+
 describe("timeout", () => {
   it.each([
     ["the token call never answers", "token", "neverAnswers"],
