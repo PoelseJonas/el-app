@@ -490,6 +490,27 @@ describe("secrets in errors", () => {
   const getConsumption = (source: Source) =>
     source.getConsumption(day, METER_ID);
 
+  it("say that a position is out of range, not which position", async () => {
+    // Arrange
+    const oddPosition = "987654";
+    const body = JSON.stringify(timeSeriesFixture).replace(
+      '"position":"1"',
+      `"position":"${oddPosition}"`,
+    );
+    const { source } = setup({ data: [json(JSON.parse(body))] });
+
+    // Act
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    const everything = inspect(error, { depth: Infinity, showHidden: true });
+    expect(everything).not.toContain(oddPosition);
+    expect(error).toMatchObject({
+      reason: "invalid-response",
+      cause: { message: expect.stringContaining("Point.0.position: too_big") },
+    });
+  });
+
   it.each<
     [
       string,

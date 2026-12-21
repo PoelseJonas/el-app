@@ -141,9 +141,8 @@ function startOf({ position }: QuantityPoint, period: Period): Date {
   const { start, end } = period.timeInterval;
   const time = new Date(start.getTime() + (position - 1) * MS_PER_HOUR);
 
-  if (time < start || time >= end) {
-    throw invalidResponse("position outside the period");
-  }
+  // schemas.ts allows 1-96, but a period can be shorter: 24 hours is only 1-24.
+  if (time >= end) throw invalidResponse("position outside the period");
   return time;
 }
 

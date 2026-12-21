@@ -286,7 +286,6 @@ describe("mapConsumption", () => {
     ],
     ["an empty quantity", () => normalDayWith([rawPoint(1, "")])],
     ["a decimal comma", () => normalDayWith([rawPoint(1, "0,5")])],
-    ["position 0", () => normalDayWith([rawPoint(0)])],
     [
       "a position after the end of the period",
       () => normalDayWith([rawPoint(25)]),
@@ -332,13 +331,11 @@ describe("mapConsumption", () => {
 describe("personal data in mapper errors", () => {
   const RESPONSE_TEXT = "text-from-the-response";
   const OTHER_METER_ID = "000000000000000009";
-  const ODD_POSITION = 987654;
   /** Everything here is in the responses below and must never be in an error. */
   const PRIVATE_VALUES = [
     METER_ID,
     OTHER_METER_ID,
     RESPONSE_TEXT,
-    String(ODD_POSITION),
     // The day the period starts, in UTC.
     "2026-11-30",
   ];
@@ -394,10 +391,7 @@ describe("personal data in mapper errors", () => {
         }),
     ],
     ["not hourly data", () => withResolution(RESPONSE_TEXT)],
-    [
-      "position outside the period",
-      () => normalDayWith([rawPoint(ODD_POSITION)]),
-    ],
+    ["position outside the period", () => normalDayWith([rawPoint(25)])],
     [
       "quantity is not a number",
       () => normalDayWith([rawPoint(1, RESPONSE_TEXT)]),

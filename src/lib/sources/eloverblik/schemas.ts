@@ -46,11 +46,12 @@ export type MeteringPointsResponse = z.infer<
 >;
 
 const pointSchema = z.object({
-  /** Position in the period, counted from "1". */
+  /** Position in the period, counted from "1". Swagger: "Possible values: 1-96". */
   position: z
     .string()
     .regex(/^\d+$/)
-    .transform((text) => Number(text)),
+    .transform((text) => Number(text))
+    .pipe(z.number().min(1).max(96)),
   /** Left out when the quality is A02, so mapper.ts checks it. */
   "out_Quantity.quantity": z.string().nullish(),
   /**
