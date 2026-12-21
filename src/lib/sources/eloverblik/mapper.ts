@@ -155,11 +155,20 @@ function quantityOf(point: QuantityPoint): number {
   return Number(text);
 }
 
-/** A meter can be listed more than once (Swagger), and an hour must not be counted twice. */
+/**
+ * A meter can be listed more than once (Swagger), and an hour must not be counted twice. If the
+ * quantities differ, we cannot know which one is right.
+ */
 function withoutRepeatedHours(points: ConsumptionPoint[]): ConsumptionPoint[] {
-  const byStart = new Map(
-    points.map((point) => [point.start.getTime(), point]),
-  );
+  const byStart = new Map<number, ConsumptionPoint>();
+  for (const point of points) {
+    const time = point.start.getTime();
+    const known = byStart.get(time);
+    if (known && known.quantity !== point.quantity) {
+      throw invalidResponse("an hour has two different quantities");
+    }
+    byStart.set(time, point);
+  }
   return [...byStart.values()];
 }
 

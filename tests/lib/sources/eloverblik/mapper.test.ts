@@ -228,6 +228,25 @@ describe("mapConsumption", () => {
     expect(times).toEqual([...times].sort((a, b) => a - b));
   });
 
+  it("rejects an hour that is listed twice with different quantities", () => {
+    // Arrange: we cannot know which one is right.
+    const response = parse(
+      rawResult([rawSeries(normalDay, [rawPoint(1, "0.5")])]),
+      rawResult([rawSeries(normalDay, [rawPoint(1, "0.6")])]),
+    );
+
+    // Act
+    const act = () => mapConsumption(response, METER_ID, normalDay);
+
+    // Assert
+    expect(act).toThrow(
+      expect.objectContaining({
+        reason: "invalid-response",
+        cause: new Error("an hour has two different quantities"),
+      }),
+    );
+  });
+
   it("ignores profiled series, which cover days rather than hours", () => {
     // Arrange
     const profiled = {
@@ -336,6 +355,9 @@ describe("personal data in mapper errors", () => {
     METER_ID,
     OTHER_METER_ID,
     RESPONSE_TEXT,
+    // Two quantities for the same hour.
+    "0.123",
+    "0.456",
     // The day the period starts, in UTC.
     "2026-11-30",
   ];
@@ -395,6 +417,10 @@ describe("personal data in mapper errors", () => {
     [
       "quantity is not a number",
       () => normalDayWith([rawPoint(1, RESPONSE_TEXT)]),
+    ],
+    [
+      "an hour has two different quantities",
+      () => normalDayWith([rawPoint(1, "0.123"), rawPoint(1, "0.456")]),
     ],
   ])("never has IDs or response values in: %s", (reason, buildResponse) => {
     // Arrange
