@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "phone": "node scripts/phone.mts",
+    "phone:own-data": "node scripts/phone.mts --own-data",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

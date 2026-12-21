@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { networkUrls, withoutSecrets } from "../../scripts/phone.mjs";
+import { networkUrls, phoneEnvironment } from "../../scripts/phone.mjs";
 
-describe("withoutSecrets", () => {
+describe("phoneEnvironment", () => {
   it("empties the Eloverblik token, so the phone only gets demo data", () => {
     // Arrange
     const env = { ELOVERBLIK_REFRESH_TOKEN: "made-up-token" };
 
     // Act
-    const phoneEnv = withoutSecrets(env);
+    const phoneEnv = phoneEnvironment(env, []);
 
     // Assert: empty and not removed: Next.js would fill a missing variable from .env.local.
     expect(phoneEnv.ELOVERBLIK_REFRESH_TOKEN).toBe("");
@@ -18,7 +18,7 @@ describe("withoutSecrets", () => {
     const env = {};
 
     // Act
-    const phoneEnv = withoutSecrets(env);
+    const phoneEnv = phoneEnvironment(env, []);
 
     // Assert
     expect(phoneEnv.ELOVERBLIK_REFRESH_TOKEN).toBe("");
@@ -29,10 +29,45 @@ describe("withoutSecrets", () => {
     const env = { PRICE_AREA: "DK2" };
 
     // Act
-    const phoneEnv = withoutSecrets(env);
+    const phoneEnv = phoneEnvironment(env, []);
 
     // Assert
     expect(phoneEnv.PRICE_AREA).toBe("DK2");
+  });
+});
+
+describe("phoneEnvironment with --own-data", () => {
+  it("keeps the token, so the phone shows the owner's own usage", () => {
+    // Arrange
+    const env = { ELOVERBLIK_REFRESH_TOKEN: "made-up-token" };
+
+    // Act
+    const phoneEnv = phoneEnvironment(env, ["--own-data"]);
+
+    // Assert
+    expect(phoneEnv.ELOVERBLIK_REFRESH_TOKEN).toBe("made-up-token");
+  });
+
+  it("leaves a missing token missing, so Next.js reads it from .env.local", () => {
+    // Arrange
+    const env = { PRICE_AREA: "DK2" };
+
+    // Act
+    const phoneEnv = phoneEnvironment(env, ["--own-data"]);
+
+    // Assert
+    expect(phoneEnv).not.toHaveProperty("ELOVERBLIK_REFRESH_TOKEN");
+  });
+
+  it("stays on demo data when the option is misspelled", () => {
+    // Arrange
+    const env = { ELOVERBLIK_REFRESH_TOKEN: "made-up-token" };
+
+    // Act
+    const phoneEnv = phoneEnvironment(env, ["--own-dat"]);
+
+    // Assert
+    expect(phoneEnv.ELOVERBLIK_REFRESH_TOKEN).toBe("");
   });
 });
 
