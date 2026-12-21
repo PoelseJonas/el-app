@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AuthExpiredError } from "@/lib/domain/errors";
 import { createTokenCache } from "@/lib/sources/eloverblik/token-cache";
 
 // #region Test data
@@ -64,6 +65,36 @@ describe("createTokenCache", () => {
     const { cache, fetchToken } = setup();
     fetchToken.mockRejectedValueOnce(new Error("temporary"));
     await cache.get().catch(() => undefined);
+
+    // Act
+    const token = await cache.get();
+
+    // Assert
+    expect(token).toBe("token-1");
+  });
+
+  it("repeats a refusal for a minute without a new token call", async () => {
+    // Arrange
+    const { cache, fetchToken, advance } = setup();
+    const refusal = new AuthExpiredError("eloverblik/token");
+    fetchToken.mockRejectedValueOnce(refusal);
+    await cache.get().catch(() => undefined);
+    advance(59_999);
+
+    // Act
+    const result = cache.get();
+
+    // Assert
+    await expect(result).rejects.toBe(refusal);
+    expect(fetchToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again a minute after a refusal", async () => {
+    // Arrange
+    const { cache, fetchToken, advance } = setup();
+    fetchToken.mockRejectedValueOnce(new AuthExpiredError("eloverblik/token"));
+    await cache.get().catch(() => undefined);
+    advance(60_000);
 
     // Act
     const token = await cache.get();

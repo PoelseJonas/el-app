@@ -262,6 +262,22 @@ describe("expired tokens", () => {
     },
   );
 
+  it("remembers a refused refresh token, so page views do not hit the rate limit", async () => {
+    // Arrange: Eloverblik allows 2 token calls per minute; the third gives 429.
+    const { source, tokenCalls } = setup({
+      token: [status(401), status(401), status(429)],
+    });
+    await errorFrom(source.getMeteringPoints());
+    await errorFrom(source.getMeteringPoints());
+
+    // Act
+    const error = await errorFrom(source.getMeteringPoints());
+
+    // Assert
+    expect(error).toMatchObject({ name: "AuthExpiredError" });
+    expect(tokenCalls()).toHaveLength(1);
+  });
+
   it("gets a new access token and retries when a data call gives 401", async () => {
     // Arrange
     const { source, dataCalls } = setup({
