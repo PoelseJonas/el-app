@@ -1,0 +1,162 @@
+{
+  "result": [
+    {
+      "success": true,
+      "errorCode": 10000,
+      "errorText": "NoError",
+      "id": "000000000000000001",
+      "stackTrace": null,
+      "MyEnergyData_MarketDocument": {
+        "mRID": "00000000-0000-0000-0000-000000000000",
+        "createdDateTime": "2026-12-03T10:00:00Z",
+        "sender_MarketParticipant.name": "Energinet",
+        "sender_MarketParticipant.mRID": {
+          "codingScheme": "A10",
+          "name": "5790001330583"
+        },
+        "period.timeInterval": {
+          "start": "2026-11-30T23:00:00Z",
+          "end": "2026-12-01T23:00:00Z"
+        },
+        "TimeSeries": [
+          {
+            "mRID": "000000000000000001",
+            "businessType": "A04",
+            "curveType": "A01",
+            "measurement_Unit.name": "KWH",
+            "MarketEvaluationPoint": {
+              "mRID": { "codingScheme": "A10", "name": "000000000000000001" }
+            },
+            "Period": [
+              {
+                "resolution": "PT1H",
+                "timeInterval": {
+                  "start": "2026-11-30T23:00:00Z",
+                  "end": "2026-12-01T23:00:00Z"
+                },
+                "Point": [
+                  {
+                    "position": "1",
+                    "out_Quantity.quantity": "0.100",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "2",
+                    "out_Quantity.quantity": "0.101",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "3",
+                    "out_Quantity.quantity": "0.102",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "4",
+                    "out_Quantity.quantity": "0.103",
+                    "out_Quantity.quality": "A04"
+                  },
+                  { "position": "5", "out_Quantity.quality": "A02" },
+                  {
+                    "position": "6",
+                    "out_Quantity.quantity": "0.105",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "7",
+                    "out_Quantity.quantity": "0.106",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "8",
+                    "out_Quantity.quantity": "0.107",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "9",
+                    "out_Quantity.quantity": "0.108",
+                    "out_Quantity.quality": "A03"
+                  },
+                  {
+                    "position": "10",
+                    "out_Quantity.quantity": "0.109",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "11",
+                    "out_Quantity.quantity": "0.110",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "12",
+                    "out_Quantity.quantity": "0.111",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "13",
+                    "out_Quantity.quantity": "0.112",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "14",
+                    "out_Quantity.quantity": "0.113",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "15",
+                    "out_Quantity.quantity": "0.114",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "16",
+                    "out_Quantity.quantity": "0.115",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "17",
+                    "out_Quantity.quantity": "0.116",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "18",
+                    "out_Quantity.quantity": "0.117",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "19",
+                    "out_Quantity.quantity": "0.118",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "20",
+                    "out_Quantity.quantity": "0.119",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "21",
+                    "out_Quantity.quantity": "0.120",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "22",
+                    "out_Quantity.quantity": "0.121",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "23",
+                    "out_Quantity.quantity": "0.122",
+                    "out_Quantity.quality": "A04"
+                  },
+                  {
+                    "position": "24",
+                    "out_Quantity.quantity": "0.123",
+                    "out_Quantity.quality": "A04"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
