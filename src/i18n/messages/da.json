@@ -25,7 +25,33 @@
   },
   "usage": {
     "title": "Forbrug",
-    "placeholder": "Her kommer dit forbrug pr. time for de sidste 7 dage."
+    "placeholder": "Her kommer dit forbrug pr. time for de sidste 7 dage.",
+    "totalLabel": "I alt i perioden",
+    "perDay": "Forbrug pr. dag (kWh)",
+    "perHour": "Forbrug pr. time (kWh), {day}",
+    "perHourShort": "kWh pr. time",
+    "dayHeading": "Dag",
+    "hourHeading": "Time",
+    "consumptionHeading": "Forbrug",
+    "hoursPerDay": "Timer for hver dag",
+    "missing": "Mangler",
+    "missingHours": "{count, plural, one {Mangler # time} other {Mangler # timer}}",
+    "missingHoursTotal": "{count, plural, one {# time mangler og er ikke talt med.} other {# timer mangler og er ikke talt med.}}",
+    "incompleteNote": "Svagere søjler er dage, hvor der mangler timer.",
+    "dayNoData": "Der er ingen data for denne dag endnu.",
+    "delayNote": "Forbrug kommer 1-2 dage forsinket.",
+    "empty": {
+      "title": "Ingen forbrug endnu",
+      "text": "Der er ingen data for de sidste 7 dage. Forbrug kommer 1-2 dage forsinket."
+    },
+    "error": {
+      "title": "Dit forbrug kunne ikke hentes",
+      "text": "Vent lidt, og prøv igen."
+    },
+    "demo": {
+      "title": "Du ser eksempeldata",
+      "text": "Tallene er opdigtede og er ikke dit eget forbrug."
+    }
   },
   "insights": {
     "title": "Indsigt",
@@ -47,7 +73,8 @@
   },
   "units": {
     "dkkPerKwh": "{value} kr./kWh",
-    "gramCo2PerKwh": "{value} g CO2/kWh"
+    "gramCo2PerKwh": "{value} g CO2/kWh",
+    "kwh": "{value} kWh"
   },
   "errors": {
     "sourceUnavailable": "Priser og CO2 kunne ikke hentes lige nu.",
