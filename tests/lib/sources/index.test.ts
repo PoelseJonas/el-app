@@ -1,11 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseEnv } from "@/lib/config/env";
+import { getConsumptionWeek } from "@/lib/services/get-consumption-week";
 import { chooseConsumptionSource } from "@/lib/services/choose-consumption-source";
 import { createConsumptionSources } from "@/lib/sources";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+/** Answers like Eloverblik for a customer with one meter that has no consumption yet. */
+async function fakeEloverblikApi(url: string): Promise<Response> {
+  const meterId = "571313000000000000";
+  if (url.endsWith("/token")) return Response.json({ result: "fake-access" });
+  if (url.includes("/meteringpoints/")) {
+    return Response.json({
+      result: [{ meteringPointId: meterId, typeOfMP: "E17" }],
+    });
+  }
+  const noDataAvailable = 30015;
+  return Response.json({
+    result: [{ id: meterId, success: false, errorCode: noDataAvailable }],
+  });
+}
 
 describe("createConsumptionSources", () => {
   it("has no Eloverblik source without a token", () => {
@@ -63,5 +79,22 @@ describe("createConsumptionSources", () => {
       "http://localhost:4999/api/token",
       expect.anything(),
     );
+  });
+
+  it("does not call Eloverblik again when the same week is shown twice", async () => {
+    // Arrange
+    const fetchFn = vi.fn(fakeEloverblikApi);
+    vi.stubGlobal("fetch", fetchFn);
+    const env = parseEnv({ ELOVERBLIK_REFRESH_TOKEN: "fake-token" });
+    const sources = createConsumptionSources(env);
+    const source = chooseConsumptionSource(sources, "eloverblik");
+    const now = new Date("2026-10-28T12:00:00Z");
+    await getConsumptionWeek(source, now);
+
+    // Act
+    await getConsumptionWeek(source, now);
+
+    // Assert: token, meters and consumption, once each.
+    expect(fetchFn).toHaveBeenCalledTimes(3);
   });
 });
