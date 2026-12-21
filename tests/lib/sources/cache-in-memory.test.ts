@@ -20,7 +20,6 @@ const MS_PER_MINUTE = 60_000;
 function fakeSource() {
   return {
     id: "fake",
-    label: "Fake",
     getMeteringPoints: vi.fn<ConsumptionSource["getMeteringPoints"]>(
       async () => [],
     ),

@@ -21,7 +21,6 @@ function weekWithDataFrom(dataFrom: string, now = "2026-10-20T12:00:00Z") {
   } as const;
   const source = {
     id: "fake",
-    label: "Fake",
     getMeteringPoints: async () => [meter],
     getConsumption: async (range: { start: Date; end: Date }) =>
       hourStartsIn(range)

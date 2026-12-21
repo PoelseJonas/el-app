@@ -26,7 +26,6 @@ beforeEach(() => {
 function fakeEloverblik(error?: Error): ConsumptionSource {
   return {
     id: "eloverblik",
-    label: "Eloverblik",
     getMeteringPoints: async () => {
       if (error) throw error;
       return [{ id: "fake", consumptionType: "electricity", label: "Test" }];

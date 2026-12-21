@@ -38,7 +38,6 @@ const DEMO_KWH_BY_HOUR = [
 export function createDemoConsumptionSource(): ConsumptionSource {
   return {
     id: "demo",
-    label: "Demo",
 
     async getMeteringPoints() {
       return [DEMO_METERING_POINT];

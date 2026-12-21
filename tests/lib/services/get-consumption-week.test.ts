@@ -46,7 +46,6 @@ function fakeSource(
 ): ConsumptionSource {
   return {
     id: "fake",
-    label: "Fake",
     getMeteringPoints: async () => meters,
     getConsumption: vi.fn(async (range: DateRange, meterId: string) =>
       getPoints(range, meterId),

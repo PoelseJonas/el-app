@@ -34,7 +34,6 @@ export function cacheInMemory(
 
   return {
     id: source.id,
-    label: source.label,
     getMeteringPoints: () => rememberMeteringPoints("all"),
     getConsumption: (range, meteringPointId) =>
       rememberConsumption(

@@ -17,7 +17,6 @@ const HOURS_IN_WEEK = 7 * 24;
 function fakeSource(id: string, kwhPerHour: number): ConsumptionSource {
   return {
     id,
-    label: id,
     getMeteringPoints: async () => [
       { id: `${id}-meter`, consumptionType: "electricity", label: id },
     ],

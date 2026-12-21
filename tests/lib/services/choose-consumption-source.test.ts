@@ -8,7 +8,6 @@ import {
 function fakeSource(id: string): ConsumptionSource {
   return {
     id,
-    label: id,
     getMeteringPoints: async () => [],
     getConsumption: async () => [],
   };
