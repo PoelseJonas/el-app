@@ -52,3 +52,24 @@ test("shows the hourly spot price in Danish time and format", async ({
   const row = table.getByRole("row").filter({ hasText: "kl. 12-13" });
   await expect(row).toContainText(expectedPrice);
 });
+
+test("does not leave empty space below the content", async ({ page }) => {
+  // Arrange: a real day has 24 hours, but the fixture only has 2. The hidden table is what
+  // made the page too long, so it is filled up to a whole day.
+  await page.goto("/");
+  const table = page.getByRole("table", { name: "CO2 pr. time i dag" });
+  await table.locator("tbody").evaluate((body) => {
+    const hour = body.querySelector("tr")!;
+    while (body.children.length < 24) body.append(hour.cloneNode(true));
+  });
+
+  // Act
+  const spaceBelowContent = await page.evaluate(() => {
+    const content = document.querySelector("main")!.getBoundingClientRect();
+    const pageHeight = document.documentElement.scrollHeight;
+    return pageHeight - (content.bottom + window.scrollY);
+  });
+
+  // Assert: 1 px of slack, because the browser rounds the page height.
+  expect(spaceBelowContent).toBeLessThanOrEqual(1);
+});

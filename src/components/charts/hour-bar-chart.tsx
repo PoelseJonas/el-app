@@ -140,23 +140,27 @@ function HourTable({
   valueHeading,
 }: HourTableProps) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{hourHeading}</th>
-          <th scope="col">{valueHeading}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {bars.map((bar) => (
-          <tr key={bar.key} className={cn(bar.current && "font-medium")}>
-            <td>{bar.rangeLabel}</td>
-            <td>{bar.valueLabel}</td>
+    // On the wrapper, not the table: a table ignores the height sr-only sets, so it would
+    // still take up space and make the page longer.
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{hourHeading}</th>
+            <th scope="col">{valueHeading}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {bars.map((bar) => (
+            <tr key={bar.key} className={cn(bar.current && "font-medium")}>
+              <td>{bar.rangeLabel}</td>
+              <td>{bar.valueLabel}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
