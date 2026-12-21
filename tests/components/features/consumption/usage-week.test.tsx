@@ -206,6 +206,28 @@ describe("UsageWeek", () => {
     expect(incompleteDay).toBeLessThan(1);
   });
 
+  it("explains the faint bars when a day is incomplete", async () => {
+    // Arrange
+    const week = await weekMissingThreeHours();
+
+    // Act
+    renderWeek(week);
+
+    // Assert
+    expect(screen.getByText(/^Svagere søjler/)).toBeInTheDocument();
+  });
+
+  it("does not mention faint bars when the week is complete", async () => {
+    // Arrange
+    const week = await completeWeek();
+
+    // Act
+    renderWeek(week);
+
+    // Assert
+    expect(screen.queryByText(/^Svagere søjler/)).not.toBeInTheDocument();
+  });
+
   it("shows a missing hour as missing, not as 0", async () => {
     // Arrange
     renderWeek(await weekMissingThreeHours());
