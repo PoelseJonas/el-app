@@ -61,6 +61,22 @@ describe("HourBarChart", () => {
     expect(within(row).getByText("0,90 kr./kWh")).toBeInTheDocument();
   });
 
+  it("keeps an hour without a value in the table, with its label", () => {
+    // Arrange
+    const missingHour: HourBar = {
+      ...twoHours[1],
+      value: null,
+      valueLabel: "Mangler",
+    };
+
+    // Act
+    renderPriceChart([twoHours[0], missingHour]);
+
+    // Assert
+    const row = screen.getByRole("row", { name: /kl. 18-19/ });
+    expect(within(row).getByText("Mangler")).toBeInTheDocument();
+  });
+
   it("shows both 02 hours on the day summer time ends", () => {
     // Arrange: 00:00 and 01:00 UTC on 25.10.2026 are both 02:00 in Denmark, so the labels
     // are the same and only the key tells them apart.
