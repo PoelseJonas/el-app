@@ -1,0 +1,184 @@
+// Turns validated Eloverblik responses into the app's own types. After this point nothing in the
+// app knows the API's field names or codes.
+//
+// Anything we do not understand becomes an error, never a guess: a wrong number would look just
+// as real as a right one in the UI. Error causes hold codes only, never IDs or values.
+
+import { SourceUnavailableError } from "@/lib/domain/errors";
+import type {
+  ConsumptionPoint,
+  DateRange,
+  MeteringPoint,
+} from "@/lib/domain/types";
+import { compareByStart } from "@/lib/utils/time";
+import type {
+  MeteringPointsResponse,
+  Period,
+  QuantityPoint,
+  TimeSeriesResponse,
+} from "./schemas";
+
+// #region Codes from the API
+
+/** typeOfMP for a consumption meter (E18 is production, D-codes are special or child meters). */
+const CONSUMPTION_METER = "E17";
+/** businessType for metered consumption. */
+const CONSUMPTION_SERIES = "A04";
+/** Error code NoDataAvailable. */
+const NO_DATA_AVAILABLE = 30015;
+
+const HOURLY = "PT1H";
+const MS_PER_HOUR = 60 * 60_000;
+
+/**
+ * A02: not available. A05: a sum where a part is not available, so the number is too low.
+ * Both are left out and must never be shown as 0.
+ */
+const UNAVAILABLE_QUALITIES: QuantityPoint["out_Quantity.quality"][] = [
+  "A02",
+  "A05",
+];
+
+// #endregion
+
+// #region Public API
+
+/**
+ * Consumption meters only. The label is just a number, because it may reach the browser and the
+ * address, names and ID are personal data. Sorted by ID, so a meter keeps its number.
+ */
+export function mapMeteringPoints(
+  response: MeteringPointsResponse,
+): MeteringPoint[] {
+  const ids = response.result
+    .filter((meter) => meter.typeOfMP === CONSUMPTION_METER)
+    .map((meter) => meter.meteringPointId)
+    .sort();
+
+  return ids.map((id, index) => ({
+    id,
+    consumptionType: "electricity",
+    label: `Eloverblik ${index + 1}`,
+  }));
+}
+
+/** Hourly consumption in kWh for one meter, limited to `range` and sorted by time. */
+export function mapConsumption(
+  response: TimeSeriesResponse,
+  meteringPointId: string,
+  range: DateRange,
+): ConsumptionPoint[] {
+  const points = periodsFor(response, meteringPointId)
+    .flatMap((period) => mapPeriod(period, meteringPointId))
+    .filter(({ start }) => start >= range.start && start < range.end);
+
+  return withoutRepeatedHours(points).sort(compareByStart);
+}
+
+// #endregion
+
+// #region Helpers
+
+/** The hourly consumption periods for one meter, after checking errors and the unit. */
+function periodsFor(
+  response: TimeSeriesResponse,
+  meteringPointId: string,
+): Period[] {
+  const results = response.result.filter(({ id }) => id === meteringPointId);
+  if (results.length === 0) throw invalidResponse("no result for the meter");
+
+  return results
+    .flatMap(timeSeriesOf)
+    .filter((series) => series.businessType === CONSUMPTION_SERIES)
+    .flatMap((series) => {
+      if (series["measurement_Unit.name"] !== "KWH") {
+        throw invalidResponse("unit is not KWH");
+      }
+      return series.Period;
+    });
+}
+
+type TimeSeriesResult = TimeSeriesResponse["result"][number];
+
+/** A meter can fail on its own (`success: false`) even though the HTTP status is 200. */
+function timeSeriesOf(result: TimeSeriesResult) {
+  if (!result.success) {
+    if (result.errorCode === NO_DATA_AVAILABLE) return [];
+    throw invalidResponse(
+      `Eloverblik error code ${result.errorCode ?? "missing"}`,
+    );
+  }
+  if (!result.MyEnergyData_MarketDocument) {
+    throw invalidResponse("success without a document");
+  }
+  return result.MyEnergyData_MarketDocument.TimeSeries;
+}
+
+function mapPeriod(
+  period: Period,
+  meteringPointId: string,
+): ConsumptionPoint[] {
+  if (period.resolution !== HOURLY) throw invalidResponse("not hourly data");
+
+  return period.Point.filter(isAvailable).map((point) => ({
+    meteringPointId,
+    start: startOf(point, period),
+    intervalLength: "hour",
+    quantity: quantityOf(point),
+    unit: "kWh",
+  }));
+}
+
+function isAvailable(point: QuantityPoint): boolean {
+  return !UNAVAILABLE_QUALITIES.includes(point["out_Quantity.quality"]);
+}
+
+/**
+ * Counted in UTC from the period's own start, so days with 23 or 25 hours need no special case:
+ * the period is simply shorter or longer.
+ */
+function startOf({ position }: QuantityPoint, period: Period): Date {
+  const { start, end } = period.timeInterval;
+  const time = new Date(start.getTime() + (position - 1) * MS_PER_HOUR);
+
+  // schemas.ts allows 1-96, but a period can be shorter: 24 hours is only 1-24.
+  if (time >= end) throw invalidResponse("position outside the period");
+  return time;
+}
+
+/** Strict, because Number("") is 0 and would turn a missing value into "no consumption". */
+function quantityOf(point: QuantityPoint): number {
+  const text = point["out_Quantity.quantity"] ?? "";
+  if (!/^-?\d+(\.\d+)?$/.test(text)) {
+    throw invalidResponse("quantity is not a number");
+  }
+  return Number(text);
+}
+
+/**
+ * A meter can be listed more than once (Swagger), and an hour must not be counted twice. If the
+ * quantities differ, we cannot know which one is right.
+ */
+function withoutRepeatedHours(points: ConsumptionPoint[]): ConsumptionPoint[] {
+  const byStart = new Map<number, ConsumptionPoint>();
+  for (const point of points) {
+    const time = point.start.getTime();
+    const known = byStart.get(time);
+    if (known && known.quantity !== point.quantity) {
+      throw invalidResponse("an hour has two different quantities");
+    }
+    byStart.set(time, point);
+  }
+  return [...byStart.values()];
+}
+
+function invalidResponse(why: string): SourceUnavailableError {
+  return new SourceUnavailableError(
+    "eloverblik/gettimeseries",
+    "invalid-response",
+    undefined,
+    { cause: new Error(why) },
+  );
+}
+
+// #endregion

@@ -38,6 +38,12 @@ interface Query {
 
 const DEFAULT_BASE_URL = "https://api.energidataservice.dk";
 
+/**
+ * How long one call may take, including reading the answer. The number is this project's own
+ * choice, not a limit from Energinet: long enough for a slow answer, short enough to wait for.
+ */
+const TIMEOUT_MS = 10_000;
+
 /** The UTC time column of each dataset, used for sorting. */
 const TIME_COLUMNS = {
   DayAheadPrices: "TimeUTC",
@@ -126,8 +132,11 @@ async function fetchDataset<T>(
   const source = `energidata/${dataset}`;
   const url = buildDatasetUrl(baseUrl, dataset, query);
 
-  const response = await request(fetchFn, url, source);
-  return validate(schema, await response.json(), source);
+  // Covers the whole call: fetch also stops reading the body when the signal is aborted.
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+
+  const response = await request(fetchFn, url, source, signal);
+  return validate(schema, await readJson(response, source, signal), source);
 }
 
 /** Calls the API. Network errors and error statuses become a SourceUnavailableError. */
@@ -135,10 +144,11 @@ async function request(
   fetchFn: Fetch,
   url: string,
   source: string,
+  signal: AbortSignal,
 ): Promise<Response> {
   let response: Response;
   try {
-    response = await fetchFn(url);
+    response = await fetchFn(url, { signal });
   } catch (error) {
     throw new SourceUnavailableError(source, "network", undefined, {
       cause: error,
@@ -149,6 +159,22 @@ async function request(
     throw new SourceUnavailableError(source, "http", response.status);
   }
   return response;
+}
+
+/** Reads the body. Running out of time here is a network error, just like before the headers. */
+async function readJson(
+  response: Response,
+  source: string,
+  signal: AbortSignal,
+): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch (error) {
+    if (!signal.aborted) throw error;
+    throw new SourceUnavailableError(source, "network", undefined, {
+      cause: error,
+    });
+  }
 }
 
 /** Checks the response against its zod schema; an unexpected shape becomes a typed error. */
