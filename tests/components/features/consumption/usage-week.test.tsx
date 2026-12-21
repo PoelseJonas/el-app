@@ -63,6 +63,15 @@ function renderWeek(week: ConsumptionWeek) {
 const dayTable = () =>
   screen.getByRole("table", { name: "Forbrug pr. dag (kWh)" });
 
+/**
+ * How solid each day's bar is drawn, oldest day first. The chart is hidden from screen readers,
+ * so its bars can only be found by Recharts' class name.
+ */
+function barOpacities(container: HTMLElement): number[] {
+  const bars = container.querySelectorAll(".recharts-bar-rectangle path");
+  return [...bars].map((bar) => Number(bar.getAttribute("fill-opacity")));
+}
+
 // #endregion
 
 describe("UsageWeek", () => {
@@ -173,6 +182,19 @@ describe("UsageWeek", () => {
     expect(
       screen.getByText("3 timer mangler og er ikke talt med."),
     ).toBeInTheDocument();
+  });
+
+  it("draws the bar of an incomplete day fainter than the others", async () => {
+    // Arrange: only the oldest day, 13 October, misses hours.
+    const week = await weekMissingThreeHours();
+
+    // Act
+    const { container } = renderWeek(week);
+
+    // Assert
+    const [incompleteDay, ...completeDays] = barOpacities(container);
+    expect(completeDays).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(incompleteDay).toBeLessThan(1);
   });
 
   it("shows a missing hour as missing, not as 0", async () => {
