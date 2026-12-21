@@ -23,7 +23,8 @@ async function saveChoice(name: string, value: string): Promise<void> {
   (await cookies()).set(name, value, {
     maxAge: ONE_YEAR_IN_SECONDS,
     sameSite: "lax",
-    // Only read on the server (root layout and src/i18n/request.ts), so page scripts need no access.
+    // Every choice is only read on the server (language, theme, consumption source), so page
+    // scripts need no access.
     httpOnly: true,
   });
 }
