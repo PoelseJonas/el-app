@@ -61,6 +61,33 @@ describe("SegmentedControl", () => {
     );
   });
 
+  it("cannot choose a disabled option, and the note says why", () => {
+    // Arrange
+    const options = [
+      { value: "eloverblik", label: "Eloverblik", disabled: true },
+      { value: "demo", label: "Eksempeldata" },
+    ];
+
+    // Act
+    render(
+      <SegmentedControl
+        action={noAction}
+        name="source"
+        legend="Datakilde"
+        value="demo"
+        options={options}
+        note="Eloverblik kræver et token."
+      />,
+    );
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Eloverblik" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Eksempeldata" })).toBeEnabled();
+    expect(
+      screen.getByRole("group", { name: "Datakilde" }),
+    ).toHaveAccessibleDescription("Eloverblik kræver et token.");
+  });
+
   it("submits the option's value under the given name", () => {
     // Arrange
     const chosen = "da";
