@@ -216,6 +216,33 @@ describe("requests", () => {
     },
   );
 
+  it("says that the body is JSON", async () => {
+    // Arrange
+    const { source, dataCalls } = setup();
+
+    // Act
+    await source.getConsumption(day, METER_ID);
+
+    // Assert
+    const headers = new Headers(dataCalls()[0].init?.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+  });
+
+  it("keeps tokens and consumption out of the fetch cache", async () => {
+    // Arrange
+    const { source, tokenCalls, dataCalls } = setup();
+
+    // Act
+    await source.getConsumption(day, METER_ID);
+
+    // Assert
+    const calls = [...tokenCalls(), ...dataCalls()];
+    expect(calls.map((call) => call.init?.cache)).toEqual([
+      "no-store",
+      "no-store",
+    ]);
+  });
+
   it("lists the consumption meters linked to the user", async () => {
     // Arrange
     const { source, dataCalls } = setup({
@@ -250,7 +277,9 @@ describe("expired tokens", () => {
   it.each([
     ["401", status(401)],
     ["403 (documented: not a refresh token)", status(403)],
+    ["200 with error 50000", json({ success: false, errorCode: 50000 })],
     ["200 with error 50001", json({ success: false, errorCode: 50001 })],
+    ["200 with error 50005", json({ success: false, errorCode: 50005 })],
   ])(
     "throws AuthExpiredError when the token call gives %s",
     async (_n, answer) => {
