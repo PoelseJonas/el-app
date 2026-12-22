@@ -67,3 +67,20 @@ export class RateLimitedError extends Error {
     super(`${source} rate limited${wait}`);
   }
 }
+
+/** Why an imported file could not be used. */
+export type InvalidFileReason =
+  "unknownFormat" | "unreadableLine" | "noConsumption";
+
+/** A file the user chose is not one we can read. Holds no text from the file: it is personal data. */
+export class InvalidFileError extends Error {
+  override readonly name = "InvalidFileError";
+
+  constructor(
+    readonly reason: InvalidFileReason,
+    /** Counted from 1, as in a text editor, when one line is the problem. */
+    readonly line?: number,
+  ) {
+    super(`File refused: ${reason}${line ? ` (line ${line})` : ""}`);
+  }
+}

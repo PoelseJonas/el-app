@@ -8,6 +8,10 @@ import type {
   PriceSource,
 } from "@/lib/domain/sources";
 import { cacheInMemory } from "./cache-in-memory";
+import {
+  createCsvConsumptionSource,
+  getImportedConsumption,
+} from "./csv/csv-consumption-source";
 import { createDemoConsumptionSource } from "./demo/demo-consumption-source";
 import { createEloverblikConsumptionSource } from "./eloverblik/client";
 import {
@@ -37,6 +41,11 @@ export function createConsumptionSources(env: Env) {
   return {
     eloverblik: createEloverblik(env),
     demo: createDemoConsumptionSource(),
+    // Asked for each time, because a file can be imported or removed while the app runs. Last, so
+    // it is only used where it was chosen and never becomes the default for another browser.
+    get csv() {
+      return createCsv();
+    },
   } satisfies Record<string, ConsumptionSource | undefined>;
 }
 
@@ -55,6 +64,12 @@ function createEloverblik(env: Env): ConsumptionSource | undefined {
       baseUrl: env.ELOVERBLIK_BASE_URL,
     }),
   );
+}
+
+/** Undefined until the user has imported a file. */
+function createCsv(): ConsumptionSource | undefined {
+  const imported = getImportedConsumption();
+  return imported && createCsvConsumptionSource(imported.points);
 }
 
 // #endregion
