@@ -192,6 +192,9 @@ export function createEloverblikConsumptionSource({
         body: body ? JSON.stringify(body) : undefined,
         // Tokens and personal data must not end up in a shared or on-disk fetch cache.
         cache: "no-store",
+        // Never follow a redirect: another server would get the metering point ID, and its answer
+        // would be shown as real consumption. fetch throws instead.
+        redirect: "error",
         signal: callTimeout(),
       });
     } catch {
