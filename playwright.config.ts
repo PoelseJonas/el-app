@@ -35,7 +35,7 @@ export default defineConfig({
     {
       // A production build, so the tests see what users get. `next start` keeps its
       // in-memory cache per process, so a fresh server never has real API data cached.
-      command: `npm run build && npx next start --port ${APP_PORT}`,
+      command: `npm run build && npm run start -- --port ${APP_PORT}`,
       env: {
         ENERGIDATA_BASE_URL: `http://localhost:${FIXTURE_PORT}`,
         PRICE_AREA: "DK1",
