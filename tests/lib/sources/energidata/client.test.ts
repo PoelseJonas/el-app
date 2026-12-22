@@ -157,6 +157,47 @@ describe("createEnergiDataPriceSource", () => {
   });
 });
 
+describe("an answer that cannot be read", () => {
+  it("is an invalid response when it is not JSON, e.g. a maintenance page", async () => {
+    // Arrange
+    const source = createEnergiDataPriceSource({
+      fetch: async () => new Response("<html>Maintenance</html>"),
+    });
+
+    // Act
+    const result = source.getPrices(range, "DK1");
+
+    // Assert
+    await expect(result).rejects.toMatchObject({
+      name: "SourceUnavailableError",
+      source: "energidata/DayAheadPrices",
+      reason: "invalid-response",
+    });
+  });
+
+  it("is a network error when the connection is lost halfway", async () => {
+    // Arrange
+    const lostConnection = new ReadableStream({
+      pull(stream) {
+        stream.error(new TypeError("terminated"));
+      },
+    });
+    const source = createEnergiDataPriceSource({
+      fetch: async () => new Response(lostConnection),
+    });
+
+    // Act
+    const result = source.getPrices(range, "DK1");
+
+    // Assert
+    await expect(result).rejects.toMatchObject({
+      name: "SourceUnavailableError",
+      source: "energidata/DayAheadPrices",
+      reason: "network",
+    });
+  });
+});
+
 describe("timeout", () => {
   it.each([
     ["the API never answers", "neverAnswers"],
