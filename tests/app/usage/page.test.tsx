@@ -111,7 +111,7 @@ describe("UsagePage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Appen fandt ingen elmåler")).toBeInTheDocument();
     expect(
-      screen.getByText("Tjek på eloverblik.dk, at din måler er tilknyttet."),
+      screen.getByText("Tjek på eloverblik.dk, at din måler er tilføjet."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Intet forbrug endnu")).not.toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();

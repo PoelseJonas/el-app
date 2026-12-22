@@ -50,7 +50,7 @@
     },
     "noMeter": {
       "title": "Appen fandt ingen elmåler",
-      "text": "Tjek på eloverblik.dk, at din måler er tilknyttet."
+      "text": "Tjek på eloverblik.dk, at din måler er tilføjet."
     },
     "noMeterAccess": {
       "title": "Appen har ikke adgang til din måler",
