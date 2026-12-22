@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AuthExpiredError } from "@/lib/domain/errors";
 import type { ConsumptionSource } from "@/lib/domain/sources";
 import type { ConsumptionPoint } from "@/lib/domain/types";
+import { getConsumptionWeek } from "@/lib/services/get-consumption-week";
 import { cacheInMemory } from "@/lib/sources/cache-in-memory";
 
 // #region Test data
@@ -101,6 +102,25 @@ describe("cacheInMemory", () => {
 
     // Assert
     expect(source.getMeteringPoints).toHaveBeenCalledOnce();
+  });
+
+  it("shows the week again within the hour without asking the source", async () => {
+    // Arrange: the same steps as when the usage page is opened twice, 59 minutes apart.
+    const source = fakeSource();
+    source.getMeteringPoints.mockResolvedValue([
+      { id: "meter-a", consumptionType: "electricity", label: "Test" },
+    ]);
+    const clock = fakeClock();
+    const cached = cacheInMemory(source, clock.now);
+    await getConsumptionWeek(cached, clock.now());
+    clock.wait(59);
+
+    // Act
+    await getConsumptionWeek(cached, clock.now());
+
+    // Assert
+    expect(source.getMeteringPoints).toHaveBeenCalledOnce();
+    expect(source.getConsumption).toHaveBeenCalledOnce();
   });
 
   it("asks again after an hour, so late data shows up", async () => {

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderWithIntl } from "@tests/helpers/render-with-intl";
 import { HourBarChart, type HourBar } from "@/components/charts/hour-bar-chart";
@@ -30,6 +30,13 @@ function renderPriceChart(bars: HourBar[]) {
       valueHeading="Spotpris"
     />,
   );
+}
+
+/** The chart is hidden from screen readers, so its parts are found by Recharts' class names. */
+function chartPart(name: "wrapper" | "tooltip-wrapper"): Element {
+  const part = document.querySelector(`.recharts-${name}`);
+  if (!part) throw new Error(`The chart has no ${name}`);
+  return part;
 }
 
 // The SVG chart is hidden from screen readers; the table carries the same data.
@@ -75,6 +82,26 @@ describe("HourBarChart", () => {
     // Assert
     const row = screen.getByRole("row", { name: /kl. 18-19/ });
     expect(within(row).getByText("Mangler")).toBeInTheDocument();
+  });
+
+  it("has a tooltip for an hour without a value", async () => {
+    // Arrange
+    const missingHour: HourBar = {
+      ...twoHours[0],
+      value: null,
+      valueLabel: "Mangler",
+    };
+    renderPriceChart([missingHour, twoHours[1]]);
+
+    // Act: the pointer is over the left half of the chart, where the first hour is.
+    fireEvent.mouseMove(chartPart("wrapper"), { clientX: 100, clientY: 100 });
+
+    // Assert: Recharts draws the tooltip in the next animation frame, so it has to be awaited.
+    await waitFor(() =>
+      expect(chartPart("tooltip-wrapper")).toHaveTextContent(
+        "kl. 17-18Mangler",
+      ),
+    );
   });
 
   it("shows both 02 hours on the day summer time ends", () => {

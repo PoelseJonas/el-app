@@ -25,6 +25,7 @@
   },
   "usage": {
     "title": "Forbrug",
+    "severalMeters": "Viser kun forbrug fra én af dine {count} elmålere.",
     "totalLabel": "I alt i perioden",
     "perDay": "Forbrug pr. dag (kWh)",
     "perHour": "Forbrug pr. time (kWh), {day}",
@@ -46,6 +47,15 @@
     "error": {
       "title": "Dit forbrug kunne ikke hentes",
       "text": "Vent lidt, og prøv igen."
+    },
+    "noMeter": {
+      "title": "Appen fandt ingen elmåler",
+      "text": "Tjek på eloverblik.dk, at din måler er tilføjet."
+    },
+    "noMeterAccess": {
+      "title": "Appen har ikke adgang til din måler",
+      "text": "Tjek den på eloverblik.dk.",
+      "severalMeters": "Appen kan kun vise den første af dine {count} elmålere."
     },
     "demo": {
       "demoSource": {

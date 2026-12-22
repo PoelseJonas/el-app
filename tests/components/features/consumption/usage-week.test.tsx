@@ -3,7 +3,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { UsageWeek } from "@/components/features/consumption/usage-week";
 import type { ConsumptionPoint } from "@/lib/domain/types";
+import type { Locale } from "@/i18n/config";
 import da from "@/i18n/messages/da.json";
+import en from "@/i18n/messages/en.json";
 import {
   getConsumptionWeek,
   type ConsumptionWeek,
@@ -13,15 +15,19 @@ import { DANISH_TIME_ZONE, hourStartsIn } from "@/lib/utils/time";
 // #region Test data
 
 /** A week with 1 kWh per hour. Hours that start before `dataFrom` are missing. */
-function weekWithDataFrom(dataFrom: string, now = "2026-10-20T12:00:00Z") {
-  const meter = {
-    id: "secret-meter-id",
-    consumptionType: "electricity",
+function weekWithDataFrom(
+  dataFrom: string,
+  now = "2026-10-20T12:00:00Z",
+  meterCount = 1,
+) {
+  const meters = Array.from({ length: meterCount }, (_, index) => ({
+    id: `secret-meter-id-${index}`,
+    consumptionType: "electricity" as const,
     label: "Test",
-  } as const;
+  }));
   const source = {
     id: "fake",
-    getMeteringPoints: async () => [meter],
+    getMeteringPoints: async () => meters,
     getConsumption: async (range: { start: Date; end: Date }) =>
       hourStartsIn(range)
         .filter((start) => start >= new Date(dataFrom))
@@ -32,7 +38,7 @@ function weekWithDataFrom(dataFrom: string, now = "2026-10-20T12:00:00Z") {
 
 function oneKwh(start: Date): ConsumptionPoint {
   return {
-    meteringPointId: "secret-meter-id",
+    meteringPointId: "secret-meter-id-0",
     start,
     intervalLength: "hour",
     quantity: 1,
@@ -45,13 +51,17 @@ const completeWeek = () => weekWithDataFrom("2026-10-12T22:00:00Z");
 const weekMissingThreeHours = () => weekWithDataFrom("2026-10-13T01:00:00Z");
 const weekMissingFirstDay = () => weekWithDataFrom("2026-10-13T22:00:00Z");
 const weekWithoutData = () => weekWithDataFrom("2027-01-01T00:00:00Z");
+const weekWithMeters = (meterCount: number) =>
+  weekWithDataFrom("2026-10-12T22:00:00Z", undefined, meterCount);
+const weekWithMetersWithoutData = (meterCount: number) =>
+  weekWithDataFrom("2027-01-01T00:00:00Z", undefined, meterCount);
 
-/** Like the app: Danish texts and Danish time, whatever time zone the test computer uses. */
-function renderWeek(week: ConsumptionWeek) {
+/** Like the app: Danish texts (by default) and Danish time, whatever time zone the test computer uses. */
+function renderWeek(week: ConsumptionWeek, locale: Locale = "da") {
   return render(
     <NextIntlClientProvider
-      locale="da"
-      messages={da}
+      locale={locale}
+      messages={{ da, en }[locale]}
       timeZone={DANISH_TIME_ZONE}
     >
       <UsageWeek week={week} />
@@ -196,6 +206,28 @@ describe("UsageWeek", () => {
     expect(incompleteDay).toBeLessThan(1);
   });
 
+  it("explains the faint bars when a day is incomplete", async () => {
+    // Arrange
+    const week = await weekMissingThreeHours();
+
+    // Act
+    renderWeek(week);
+
+    // Assert
+    expect(screen.getByText(/^Svagere søjler/)).toBeInTheDocument();
+  });
+
+  it("does not mention faint bars when the week is complete", async () => {
+    // Arrange
+    const week = await completeWeek();
+
+    // Act
+    renderWeek(week);
+
+    // Assert
+    expect(screen.queryByText(/^Svagere søjler/)).not.toBeInTheDocument();
+  });
+
   it("shows a missing hour as missing, not as 0", async () => {
     // Arrange
     renderWeek(await weekMissingThreeHours());
@@ -234,9 +266,52 @@ describe("UsageWeek", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("does not put the metering point ID in the page", async () => {
+  it.each([
+    ["da", "Viser kun forbrug fra én af dine 3 elmålere."],
+    ["en", "Showing usage from only one of your 3 electricity meters."],
+  ] as const)(
+    "says that only one of several meters is shown (%s)",
+    async (locale, note) => {
+      // Arrange
+      const week = await weekWithMeters(3);
+
+      // Act
+      renderWeek(week, locale);
+
+      // Assert
+      expect(screen.getByText(note)).toBeInTheDocument();
+    },
+  );
+
+  it("also says so when the meter it shows has no data", async () => {
+    // Arrange: another meter may have data, so "no usage" alone would mislead.
+    const week = await weekWithMetersWithoutData(2);
+
+    // Act
+    renderWeek(week);
+
+    // Assert
+    expect(screen.getByText("Intet forbrug endnu")).toBeInTheDocument();
+    expect(
+      screen.getByText("Viser kun forbrug fra én af dine 2 elmålere."),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about the number of meters when there is only one", async () => {
     // Arrange
-    const week = await completeWeek();
+    const week = await weekWithMeters(1);
+
+    // Act
+    renderWeek(week);
+
+    // Assert
+    expect(screen.getByText("168,0 kWh")).toBeInTheDocument();
+    expect(screen.queryByText(/elmåler/)).not.toBeInTheDocument();
+  });
+
+  it("does not put any metering point ID in the page", async () => {
+    // Arrange
+    const week = await weekWithMeters(2);
 
     // Act
     const { container } = renderWeek(week);
