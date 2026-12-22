@@ -89,7 +89,27 @@
       "label": "Datakilde for forbrug",
       "eloverblik": "Eloverblik",
       "demo": "Eksempeldata",
+      "csv": "CSV-fil",
       "eloverblikNeedsToken": "Eloverblik kan først vælges, når appen er sat op med et token fra eloverblik.dk."
+    }
+  },
+  "csvImport": {
+    "label": "Forbrug fra en CSV-fil",
+    "help": "Vælg en CSV-fil med dit forbrug, som du har hentet på eloverblik.dk. Den bliver kun i appens hukommelse og er væk, når appen genstartes.",
+    "file": "CSV-fil",
+    "submit": "Importér fil",
+    "submitting": "Importerer …",
+    "remove": "Fjern filen",
+    "period": "Din fil dækker {period}.",
+    "leftOut": "{count, plural, one {# time er udeladt, fordi tallet mangler eller er usikkert.} other {# timer er udeladt, fordi tallene mangler eller er usikre.}}",
+    "result": {
+      "imported": "Filen er importeret og valgt som datakilde.",
+      "noFile": "Vælg en fil først.",
+      "tooLarge": "Filen er for stor. Den må højst fylde 4 MB.",
+      "unknownFormat": "Filen ligner ikke en CSV-fil med forbrug fra eloverblik.dk.",
+      "unreadableLine": "Linje {line} i filen kunne ikke læses, så intet er importeret.",
+      "noConsumption": "Der er intet forbrug i filen.",
+      "notAllowed": "Import er slået fra, fordi appen kan åbnes fra andre enheder og ikke har login."
     }
   },
   "units": {
