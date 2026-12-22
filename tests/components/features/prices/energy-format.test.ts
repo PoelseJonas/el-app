@@ -36,3 +36,27 @@ describe("getEnergyFormat: hourRange", () => {
     expect(range).toBe(expected);
   });
 });
+
+describe("getEnergyFormat: price and co2", () => {
+  it("shows a price with two decimals and its unit", async () => {
+    // Arrange
+    const format = await getEnergyFormat();
+
+    // Act
+    const price = format.price(1.1);
+
+    // Assert
+    expect(price).toBe("1,10 kr./kWh");
+  });
+
+  it("shows CO2 in whole grams with its unit", async () => {
+    // Arrange
+    const format = await getEnergyFormat();
+
+    // Act
+    const co2 = format.co2(156.6);
+
+    // Assert
+    expect(co2).toBe("157 g CO2/kWh");
+  });
+});

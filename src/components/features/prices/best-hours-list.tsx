@@ -1,15 +1,27 @@
+import type { ReactNode } from "react";
+
 interface BestHoursListProps {
   title: string;
+  /** Shown before the title, e.g. an IconTile. */
+  icon?: ReactNode;
   /** Shown when no hours are left, e.g. late in the evening. */
   emptyText: string;
   items: { key: string; label: string; valueLabel: string }[];
 }
 
 /** A short grouped list (like iOS Settings) of the best hours: few choices, easy to act on. */
-export function BestHoursList({ title, emptyText, items }: BestHoursListProps) {
+export function BestHoursList({
+  title,
+  icon,
+  emptyText,
+  items,
+}: BestHoursListProps) {
   return (
     <section>
-      <h2 className="mb-2 text-headline">{title}</h2>
+      <h2 className="mb-2 flex items-center gap-2 text-headline">
+        {icon}
+        {title}
+      </h2>
       {items.length === 0 ? (
         <p className="text-subheadline text-muted-foreground">{emptyText}</p>
       ) : (

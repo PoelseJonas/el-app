@@ -1,4 +1,6 @@
+import { Leaf, Zap } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { IconTile } from "@/components/ui/icon-tile";
 import {
   hasCo2,
   hasPrice,
@@ -35,11 +37,13 @@ export async function BestHoursSection({
     <div className="grid gap-6 sm:grid-cols-2">
       <BestHoursList
         title={t("cheapestHours")}
+        icon={<IconTile icon={Zap} />}
         emptyText={t("noHoursLeft")}
         items={cheapestItems}
       />
       <BestHoursList
         title={t("greenestHours")}
+        icon={<IconTile icon={Leaf} />}
         emptyText={t("noHoursLeft")}
         items={greenestItems}
       />

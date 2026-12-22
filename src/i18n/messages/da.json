@@ -106,8 +106,8 @@
     }
   },
   "units": {
-    "dkkPerKwh": "{value} kr./kWh",
-    "gramCo2PerKwh": "{value} g CO2/kWh",
+    "dkkPerKwh": "kr./kWh",
+    "gramCo2PerKwh": "g CO2/kWh",
     "kwh": "{value} kWh"
   },
   "errors": {

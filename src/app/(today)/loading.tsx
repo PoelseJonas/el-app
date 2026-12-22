@@ -6,8 +6,8 @@ export default function TodayLoading() {
     <div aria-busy className="flex flex-col gap-8">
       <Skeleton className="h-10 w-1/3" />
       <div className="grid grid-cols-2 gap-3">
-        <Skeleton className="h-20" />
-        <Skeleton className="h-20" />
+        <Skeleton className="h-36" />
+        <Skeleton className="h-36" />
       </div>
       <div className="grid gap-6 sm:grid-cols-2">
         <Skeleton className="h-40" />
