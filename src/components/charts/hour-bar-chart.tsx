@@ -15,6 +15,7 @@ import {
   YAxis,
   type TooltipContentProps,
 } from "recharts";
+import type { Level } from "@/lib/calc/levels";
 import {
   ChartContainer,
   ChartTooltip,
@@ -34,8 +35,10 @@ export interface HourBar {
   value: number | null;
   /** The value with unit, e.g. "1,16 kr./kWh". */
   valueLabel: string;
-  /** Drawn in the accent colour, e.g. one of the cheapest hours. */
-  highlighted?: boolean;
+  /** Gives the bar a colour. Colour alone is not enough, so always send `levelLabel` too. */
+  level?: Level;
+  /** The level in words, e.g. "Billig". Shown in the tooltip and the table. */
+  levelLabel?: string;
   /** The hour we are in now; gets an outline. */
   current?: boolean;
   /** Drawn faded, e.g. a forecast. */
@@ -56,6 +59,9 @@ interface HourBarChartProps {
 
 const chartConfig = {
   value: { color: "var(--chart-2)" },
+  low: { color: "var(--price-low)" },
+  mid: { color: "var(--price-mid)" },
+  high: { color: "var(--price-high)" },
 } satisfies ChartConfig;
 
 /** The chart for sighted users and the same data as a table for screen readers. */
@@ -124,6 +130,7 @@ function HourTooltip({ active, payload }: TooltipContentProps) {
     <div className="rounded-lg border bg-background px-3 py-2 text-footnote shadow-sm">
       <div className="text-muted-foreground">{bar.rangeLabel}</div>
       <div className="font-medium tabular-nums">{bar.valueLabel}</div>
+      {bar.levelLabel && <div>{bar.levelLabel}</div>}
     </div>
   );
 }
@@ -158,7 +165,10 @@ function HourTable({
           {bars.map((bar) => (
             <tr key={bar.key} className={cn(bar.current && "font-medium")}>
               <td>{bar.rangeLabel}</td>
-              <td>{bar.valueLabel}</td>
+              <td>
+                {bar.valueLabel}
+                {bar.levelLabel && ` (${bar.levelLabel})`}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -174,7 +184,7 @@ function HourTable({
 /** Colour, fade and outline of one bar. Colours are tokens from globals.css. */
 function barStyle(bar: HourBar) {
   return {
-    fill: bar.highlighted ? "var(--color-highlight)" : "var(--color-value)",
+    fill: `var(--color-${bar.level ?? "value"})`,
     fillOpacity: bar.muted ? 0.45 : 1,
     stroke: bar.current ? "var(--color-foreground)" : undefined,
     strokeWidth: bar.current ? 2 : 0,

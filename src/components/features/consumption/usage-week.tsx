@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { ChartCard } from "@/components/charts/chart-card";
 import { HourBarChart, type HourBar } from "@/components/charts/hour-bar-chart";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatusMessage } from "@/components/ui/status-message";
@@ -51,20 +52,14 @@ export function UsageWeek({ week }: { week: ConsumptionWeek }) {
           note={missingNote}
         />
       </section>
-      <section>
-        <h2 className="mb-2 text-headline">{t("perDay")}</h2>
+      <ChartCard title={t("perDay")} note={isIncomplete && t("incompleteNote")}>
         <HourBarChart
           bars={dayBars}
           title={t("perDay")}
           hourHeading={t("dayHeading")}
           valueHeading={t("consumptionHeading")}
         />
-        {isIncomplete && (
-          <p className="mt-1 text-footnote text-muted-foreground">
-            {t("incompleteNote")}
-          </p>
-        )}
-      </section>
+      </ChartCard>
       <section>
         <h2 className="mb-2 text-headline">{t("hoursPerDay")}</h2>
         <UsageDayList days={dayItems} />

@@ -68,6 +68,22 @@ describe("HourBarChart", () => {
     expect(within(row).getByText("0,90 kr./kWh")).toBeInTheDocument();
   });
 
+  it("says the level in words, because colour alone is not enough", () => {
+    // Arrange
+    const cheapHour: HourBar = {
+      ...twoHours[1],
+      level: "low",
+      levelLabel: "Billig",
+    };
+
+    // Act
+    renderPriceChart([twoHours[0], cheapHour]);
+
+    // Assert
+    const row = screen.getByRole("row", { name: /kl. 18-19/ });
+    expect(row).toHaveTextContent("0,90 kr./kWh (Billig)");
+  });
+
   it("keeps an hour without a value in the table, with its label", () => {
     // Arrange
     const missingHour: HourBar = {

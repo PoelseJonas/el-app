@@ -38,7 +38,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
-  --color-highlight: var(--highlight);
   --color-primary-subtle: var(--primary-subtle);
   --color-price-low: var(--price-low);
   --color-price-mid: var(--price-mid);
@@ -111,26 +110,24 @@
    * signal: always pair with a word or icon. -text is for text on card/background or on the
    * matching -subtle fill.
    */
-  --price-low: #2f9a62;
-  --price-mid: #b87d10;
-  --price-high: #c4452a;
-  --price-low-text: #1c6a41;
-  --price-mid-text: #7f540a;
-  --price-high-text: #a6361d;
-  --price-low-subtle: #e2f2e8;
-  --price-mid-subtle: #f8ecd2;
-  --price-high-subtle: #f9e1d9;
+  --price-low: #0d8a5e;
+  --price-mid: #b27f00;
+  --price-high: #bd1f3f;
+  --price-low-text: #0a6645;
+  --price-mid-text: #745200;
+  --price-high-text: #a01a36;
+  --price-low-subtle: #def3ea;
+  --price-mid-subtle: #f9edcc;
+  --price-high-subtle: #fbe2e6;
   --co2-low: var(--price-low);
   --co2-mid: var(--price-mid);
   --co2-high: var(--price-high);
-  /* Chart series: plain bars are neutral; the levels follow the price scale. */
+  /* Chart series: plain bars (consumption) are blue; the levels follow the price scale. */
   --chart-1: var(--price-low);
-  --chart-2: var(--muted-foreground);
+  --chart-2: var(--primary);
   --chart-3: var(--price-mid);
   --chart-4: var(--price-high);
   --chart-5: var(--primary);
-  /* Marks the best (cheapest/greenest) hours in charts: the "low" level colour. */
-  --highlight: var(--price-low);
   --radius: 0.625rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #1d1b18;
@@ -148,7 +145,7 @@
  */
 :root {
   @variant dark {
-    /* Only plain values change here; aliases (destructive, co2-*, chart-*, highlight) follow. */
+    /* Only plain values change here; aliases (destructive, co2-*, chart-*) follow. */
     color-scheme: dark;
     --background: #121110;
     --foreground: #f3f0ea;
@@ -169,15 +166,15 @@
     --border: #34322e;
     --input: #7a746b;
     --ring: #6aa8ec;
-    --price-low: #4cc184;
-    --price-mid: #e2a73c;
-    --price-high: #ec7356;
-    --price-low-text: #7ad6a4;
+    --price-low: #28a26f;
+    --price-mid: #c39214;
+    --price-high: #ea5563;
+    --price-low-text: #74d6ab;
     --price-mid-text: #f0c26c;
-    --price-high-text: #f59c85;
-    --price-low-subtle: #18301f;
+    --price-high-text: #f99aa4;
+    --price-low-subtle: #133126;
     --price-mid-subtle: #36290f;
-    --price-high-subtle: #3b1f17;
+    --price-high-subtle: #3d1b21;
     --sidebar: #1d1c1a;
     --sidebar-foreground: #f3f0ea;
     --sidebar-primary: #6aa8ec;

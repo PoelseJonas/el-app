@@ -16,12 +16,25 @@
     "priceChart": "Spotpris pr. time i dag",
     "co2Chart": "CO2 pr. time i dag",
     "co2ForecastNote": "Svagere søjler er en prognose.",
+    "levelNote": "Farverne sammenligner timerne i dag med hinanden.",
     "hourHeading": "Time",
     "hourRange": "kl. {from}-{to}",
     "cheapestHours": "De billigste timer",
     "greenestHours": "De grønneste timer",
     "noHoursLeft": "Der er ikke flere timer i dag.",
     "noData": "Der er ingen priser for i dag endnu. Prøv igen senere."
+  },
+  "levels": {
+    "price": {
+      "low": "Billig",
+      "mid": "Middel",
+      "high": "Dyr"
+    },
+    "co2": {
+      "low": "Grøn",
+      "mid": "Middel",
+      "high": "Beskidt"
+    }
   },
   "usage": {
     "title": "Forbrug",
