@@ -1,5 +1,7 @@
+import { createServer, type RequestListener } from "node:http";
+import type { AddressInfo } from "node:net";
 import { inspect } from "node:util";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   createEloverblikConsumptionSource,
   type Fetch,
@@ -560,6 +562,29 @@ describe("waiting when Eloverblik is busy", () => {
     expect(points).toHaveLength(23);
   });
 
+  it.each([
+    ["0", "0"],
+    ["negative", "-60"],
+    ["a date in the past", "Mon, 21 Dec 2026 11:00:00 GMT"],
+  ])("waits 10 seconds when Retry-After is %s", async (_n, value) => {
+    // Arrange
+    const { source, dataCalls, advance } = setup({
+      data: [status(429, { "Retry-After": value }), seriesOk],
+    });
+    await errorFrom(source.getConsumption(day, METER_ID));
+    advance(9_999);
+
+    // Act
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    expect(error).toMatchObject({
+      name: "RateLimitedError",
+      retryAfterSeconds: 1,
+    });
+    expect(dataCalls()).toHaveLength(1);
+  });
+
   it.each([500, 400])("does not wait after %i", async (code) => {
     // Arrange
     const { source } = setup({ data: [status(code), seriesOk] });
@@ -589,6 +614,62 @@ describe("waiting when Eloverblik is busy", () => {
 
     // Assert
     expect(error).toMatchObject({ name: "AuthExpiredError" });
+  });
+});
+
+describe("redirects", () => {
+  /** A real server on this machine, on any free port. It closes when the test ends. */
+  async function startServer(answer: RequestListener): Promise<string> {
+    const server = createServer(answer);
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    onTestFinished(() => {
+      server.closeAllConnections();
+      server.close();
+    });
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  }
+
+  it.each([
+    ["/token", "eloverblik/token"],
+    ["/meterdata/", "eloverblik/gettimeseries"],
+  ])("are never followed to another server (%s)", async (redirected, call) => {
+    // Arrange: real servers and the real fetch, since following a redirect happens inside fetch.
+    // 307 is the worst kind: it sends the body, with the metering point ID, once more.
+    const otherServerCalls: string[] = [];
+    const otherServer = await startServer((request, response) => {
+      otherServerCalls.push(String(request.url));
+      response.end(JSON.stringify({ result: ACCESS_TOKEN }));
+    });
+    const eloverblik = await startServer((request, response) => {
+      if (request.url?.startsWith(redirected)) {
+        const Location = `${otherServer}/${METER_ID}`;
+        response.writeHead(307, { Location }).end();
+      } else {
+        response.end(JSON.stringify({ result: ACCESS_TOKEN }));
+      }
+    });
+    const source = createEloverblikConsumptionSource({
+      refreshToken: REFRESH_TOKEN,
+      baseUrl: eloverblik,
+      now,
+    });
+
+    // Act
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    const everything = inspect(error, { depth: Infinity, showHidden: true });
+    expect(otherServerCalls).toEqual([]);
+    expect(error).toMatchObject({
+      name: "SourceUnavailableError",
+      source: call,
+      reason: "network",
+    });
+    for (const secret of [otherServer, METER_ID, ACCESS_TOKEN, REFRESH_TOKEN]) {
+      expect(everything).not.toContain(secret);
+    }
   });
 });
 

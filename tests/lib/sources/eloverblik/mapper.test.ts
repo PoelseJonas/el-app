@@ -333,6 +333,43 @@ describe("mapConsumption", () => {
     );
   });
 
+  it.each([
+    ["no access (30016)", 30016],
+    ["no data (30015)", 30015],
+    ["an unknown error (20011)", 20011],
+  ])("uses the data when the meter is also listed with %s", (_n, code) => {
+    // Arrange: the error comes first, so it would be found before the data.
+    const withData = rawResult([rawSeries(normalDay, rawPoints(24))]);
+    const response = parse(rejected(code), withData);
+
+    // Act
+    const points = mapConsumption(response, METER_ID, normalDay);
+
+    // Assert
+    expect(points).toHaveLength(24);
+  });
+
+  it.each([
+    ["no hours", () => []],
+    [
+      "only hours that are not available",
+      () => [rawSeries(normalDay, [rawPoint(1, null, "A02")])],
+    ],
+    [
+      "only hours outside the range",
+      () => [rawSeries(dayRange(normalDay.start, 1), rawPoints(24))],
+    ],
+  ])("still throws the error when the other result has %s", (_n, series) => {
+    // Arrange: an empty list would say "no consumption yet" and hide the real reason.
+    const response = parse(rawResult(series()), rejected(30016));
+
+    // Act
+    const act = () => mapConsumption(response, METER_ID, normalDay);
+
+    // Assert
+    expect(act).toThrow(expect.objectContaining({ name: "MeterAccessError" }));
+  });
+
   it("ignores profiled series, which cover days rather than hours", () => {
     // Arrange
     const profiled = {

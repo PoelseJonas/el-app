@@ -29,7 +29,8 @@ export interface TokenCache {
 
 /**
  * Caches the result of `fetchToken`. An AuthExpiredError from it is remembered like refuse(), so
- * it is repeated without a new call. Other errors may be gone in a moment, so they are passed on and forgotten.
+ * it is repeated without a new call. Other errors may be gone in a moment, so they are passed on
+ * and forgotten.
  */
 export function createTokenCache(
   fetchToken: () => Promise<string>,

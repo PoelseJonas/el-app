@@ -26,41 +26,58 @@ export function phoneEnvironment(
 type Address = Pick<NetworkInterfaceInfo, "address" | "internal"> & {
   family: string;
 };
+type Interfaces = Record<string, Address[] | undefined>;
 
 /** The addresses other devices can use. Next.js only prints 0.0.0.0, which a phone can't open. */
-export function networkUrls(
-  interfaces: Record<string, Address[] | undefined>,
-  port: string,
-): string[] {
+export function networkAddresses(interfaces: Interfaces): string[] {
   return Object.values(interfaces)
     .flatMap((addresses) => addresses ?? [])
     .filter(({ family, internal }) => family === "IPv4" && !internal)
-    .map(({ address }) => `http://${address}:${port}`);
+    .map(({ address }) => address);
 }
 
-function runNext(...args: string[]) {
-  const { status } = spawnSync(
-    process.execPath,
-    ["node_modules/next/dist/bin/next", ...args],
-    {
-      stdio: "inherit",
-      env: phoneEnvironment(process.env, process.argv) as NodeJS.ProcessEnv,
-    },
-  );
-  if (status !== 0) process.exit(status ?? 1);
+interface PhoneOptions {
+  args: string[];
+  env: Partial<NodeJS.ProcessEnv>;
+  interfaces: Interfaces;
 }
 
-// Only when run as a command, not when a test imports the file.
-if (import.meta.main) {
-  runNext("build");
-  const urls = networkUrls(networkInterfaces(), PORT).join(" or ");
+/** `runNext` is passed in, so a test can see exactly what the server is started with. */
+export function openForPhone(
+  { args, env, interfaces }: PhoneOptions,
+  runNext: (args: string[], env: Partial<NodeJS.ProcessEnv>) => void,
+): void {
+  const addresses = networkAddresses(interfaces);
+  const phoneEnv = {
+    ...phoneEnvironment(env, args),
+    // The app refuses all other host names (src/proxy.ts).
+    ALLOWED_HOSTS: addresses.join(","),
+  };
+  runNext(["build"], phoneEnv);
+
+  const urls = addresses.map((address) => `http://${address}:${PORT}`);
   console.log(
-    `\nOn your phone, open ${urls || "(no network found)"}. Stop with Ctrl+C.\n`,
+    `\nOn your phone, open ${urls.join(" or ") || "(no network found)"}. Stop with Ctrl+C.\n`,
   );
-  if (showsOwnData(process.argv)) {
+  if (showsOwnData(args)) {
     console.log(
       "WARNING: everyone on this network can see your electricity usage until you stop.\n",
     );
   }
-  runNext("start", "--hostname", "0.0.0.0", "--port", PORT);
+  runNext(["start", "--hostname", "0.0.0.0", "--port", PORT], phoneEnv);
+}
+
+// Only when run as a command, not when a test imports the file.
+if (import.meta.main) {
+  openForPhone(
+    { args: process.argv, env: process.env, interfaces: networkInterfaces() },
+    (args, env) => {
+      const { status } = spawnSync(
+        process.execPath,
+        ["node_modules/next/dist/bin/next", ...args],
+        { stdio: "inherit", env: env as NodeJS.ProcessEnv },
+      );
+      if (status !== 0) process.exit(status ?? 1);
+    },
+  );
 }

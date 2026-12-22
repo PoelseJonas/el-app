@@ -1,5 +1,28 @@
-import { describe, expect, it } from "vitest";
-import { networkUrls, phoneEnvironment } from "../../scripts/phone.mjs";
+import { describe, expect, it, vi } from "vitest";
+import { parseEnv } from "@/lib/config/env";
+import packageJson from "../../package.json";
+import {
+  networkAddresses,
+  openForPhone,
+  phoneEnvironment,
+} from "../../scripts/phone.mjs";
+
+const wifi = [{ address: "192.0.2.10", family: "IPv4", internal: false }];
+
+/** Runs the command without starting anything, and returns what Next.js would have been given. */
+function openedWith(args: string[]) {
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
+  const calls: { args: string[]; env: Partial<NodeJS.ProcessEnv> }[] = [];
+  openForPhone(
+    {
+      args,
+      env: { ELOVERBLIK_REFRESH_TOKEN: "made-up-token" },
+      interfaces: { wifi },
+    },
+    (nextArgs, env) => calls.push({ args: nextArgs, env }),
+  );
+  return calls;
+}
 
 describe("phoneEnvironment", () => {
   it("empties the Eloverblik token, so the phone only gets demo data", () => {
@@ -71,7 +94,7 @@ describe("phoneEnvironment with --own-data", () => {
   });
 });
 
-describe("networkUrls", () => {
+describe("networkAddresses", () => {
   it("gives the addresses a phone can open, not the ones only this computer can", () => {
     // Arrange
     const interfaces = {
@@ -83,9 +106,59 @@ describe("networkUrls", () => {
     };
 
     // Act
-    const urls = networkUrls(interfaces, "3001");
+    const addresses = networkAddresses(interfaces);
 
     // Assert
-    expect(urls).toEqual(["http://192.0.2.10:3001"]);
+    expect(addresses).toEqual(["192.0.2.10"]);
+  });
+});
+
+describe("npm run phone", () => {
+  it("never gives the token to the server it starts", () => {
+    // Arrange
+    const args = packageJson.scripts.phone.split(" ");
+
+    // Act
+    const calls = openedWith(args);
+
+    // Assert: both the build and the server.
+    expect(calls.map(({ env }) => env.ELOVERBLIK_REFRESH_TOKEN)).toEqual([
+      "",
+      "",
+    ]);
+  });
+
+  it("empties every setting that is not known to be public", () => {
+    // Arrange: a new setting in env.ts makes this test fail until someone decides which it is.
+    const publicSettings = [
+      "PRICE_AREA",
+      "ENERGIDATA_BASE_URL",
+      "ELOVERBLIK_BASE_URL",
+      "ALLOWED_HOSTS",
+    ];
+    const secrets = Object.keys(
+      parseEnv({ ELOVERBLIK_REFRESH_TOKEN: "x" }),
+    ).filter((name) => !publicSettings.includes(name));
+    const env = Object.fromEntries(secrets.map((name) => [name, "secret"]));
+
+    // Act
+    const phoneEnv = phoneEnvironment(env, []);
+
+    // Assert
+    expect(phoneEnv).toEqual(
+      Object.fromEntries(secrets.map((name) => [name, ""])),
+    );
+  });
+
+  it("lets the app answer to the computer's network address", () => {
+    // Arrange
+    const args: string[] = [];
+
+    // Act
+    const [, start] = openedWith(args);
+
+    // Assert
+    expect(start.args).toContain("0.0.0.0");
+    expect(start.env.ALLOWED_HOSTS).toBe("192.0.2.10");
   });
 });

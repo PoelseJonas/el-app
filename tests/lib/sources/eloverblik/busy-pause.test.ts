@@ -75,6 +75,32 @@ describe("createBusyPause", () => {
     expect(act).toThrow(expect.objectContaining({ name: "RateLimitedError" }));
   });
 
+  it("waits at least 10 seconds, even when told not to wait", () => {
+    // Arrange
+    const { pause, advance } = setup();
+    pause.start(429, 0);
+    advance(9);
+
+    // Act
+    const act = () => pause.check(SOURCE);
+
+    // Assert
+    expect(act).toThrow(expect.objectContaining({ name: "RateLimitedError" }));
+  });
+
+  it("lets calls through 10 seconds after being told not to wait", () => {
+    // Arrange
+    const { pause, advance } = setup();
+    pause.start(429, 0);
+    advance(10);
+
+    // Act
+    const act = () => pause.check(SOURCE);
+
+    // Assert
+    expect(act).not.toThrow();
+  });
+
   it("never waits more than 10 minutes", () => {
     // Arrange
     const { pause, advance } = setup();
