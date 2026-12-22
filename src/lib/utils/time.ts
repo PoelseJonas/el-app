@@ -30,6 +30,16 @@ export function dayRange(
 }
 
 /**
+ * The `count` most recent whole Danish calendar days, oldest first. The last one is yesterday,
+ * because today is not over yet.
+ */
+export function lastFullDays(now: Date, count: number): DateRange[] {
+  return Array.from({ length: count }, (_, index) =>
+    dayRange(now, index - count),
+  );
+}
+
+/**
  * Start of the clock hour containing `instant`. Rounding in UTC gives the local hour too,
  * because Danish time is always a whole number of hours from UTC.
  */

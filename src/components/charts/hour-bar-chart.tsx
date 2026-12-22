@@ -1,6 +1,7 @@
 "use client";
-// Generic bar chart with one bar per hour. Knows nothing about prices or CO2: it gets numbers
-// and finished labels, so the same chart is used for both (docs/architecture.md).
+// Generic bar chart with one bar per hour (or per day). Knows nothing about prices, CO2 or
+// consumption: it gets numbers and finished labels, so all of them can use it
+// (docs/architecture.md).
 // Labels are formatted on the server, because functions cannot be passed to a Client Component.
 
 import { cn } from "cn";
@@ -29,7 +30,8 @@ export interface HourBar {
   label: string;
   /** Longer label for the tooltip and table, e.g. "kl. 17-18". */
   rangeLabel: string;
-  value: number;
+  /** Null when the value is missing: no bar is drawn, but the tooltip and table still say so. */
+  value: number | null;
   /** The value with unit, e.g. "1,16 kr./kWh". */
   valueLabel: string;
   /** Drawn in the accent colour, e.g. one of the cheapest hours. */
@@ -101,7 +103,8 @@ function BarsChart({ bars }: { bars: HourBar[] }) {
           // "1,1" in Danish, "1.1" in English: numbers follow the chosen language.
           tickFormatter={(value: number) => format.number(value)}
         />
-        <ChartTooltip cursor={false} content={HourTooltip} />
+        {/* filterNull={false}: hours without a value also get a tooltip. */}
+        <ChartTooltip cursor={false} content={HourTooltip} filterNull={false} />
         <Bar dataKey="value" radius={4} isAnimationActive={false}>
           {bars.map((bar) => (
             <Cell key={bar.key} {...barStyle(bar)} />

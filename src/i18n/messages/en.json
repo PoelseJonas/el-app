@@ -25,7 +25,32 @@
   },
   "usage": {
     "title": "Usage",
-    "placeholder": "Your hourly usage for the last 7 days is coming here."
+    "totalLabel": "Total for the period",
+    "perDay": "Usage per day (kWh)",
+    "perHour": "Usage per hour (kWh), {day}",
+    "perHourShort": "kWh per hour",
+    "dayHeading": "Day",
+    "hourHeading": "Hour",
+    "consumptionHeading": "Usage",
+    "hoursPerDay": "Hours for each day",
+    "missing": "Missing",
+    "missingHours": "{count, plural, one {# hour missing} other {# hours missing}}",
+    "missingHoursTotal": "{count, plural, one {# hour is missing and not included.} other {# hours are missing and not included.}}",
+    "incompleteNote": "Faded bars are days with missing hours.",
+    "dayNoData": "There is no data for this day yet.",
+    "delayNote": "Usage data arrives 1-2 days late.",
+    "empty": {
+      "title": "No usage yet",
+      "text": "There is no data for the last 7 days. Usage data arrives 1-2 days late."
+    },
+    "error": {
+      "title": "Your usage could not be loaded",
+      "text": "Wait a moment and try again."
+    },
+    "demo": {
+      "title": "You are seeing sample data",
+      "text": "The numbers are made up and are not your own usage."
+    }
   },
   "insights": {
     "title": "Insights",
@@ -47,7 +72,8 @@
   },
   "units": {
     "dkkPerKwh": "{value} DKK/kWh",
-    "gramCo2PerKwh": "{value} g CO2/kWh"
+    "gramCo2PerKwh": "{value} g CO2/kWh",
+    "kwh": "{value} kWh"
   },
   "errors": {
     "sourceUnavailable": "Prices and CO2 could not be loaded right now.",
