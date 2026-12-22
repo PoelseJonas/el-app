@@ -16,12 +16,25 @@
     "priceChart": "Spot price per hour today",
     "co2Chart": "CO2 per hour today",
     "co2ForecastNote": "Faded bars are a forecast.",
+    "levelNote": "The colours compare today's hours with each other.",
     "hourHeading": "Hour",
     "hourRange": "{from}-{to}",
     "cheapestHours": "Cheapest hours",
     "greenestHours": "Greenest hours",
     "noHoursLeft": "There are no more hours today.",
     "noData": "There are no prices for today yet. Try again later."
+  },
+  "levels": {
+    "price": {
+      "low": "Cheap",
+      "mid": "Medium",
+      "high": "Expensive"
+    },
+    "co2": {
+      "low": "Green",
+      "mid": "Medium",
+      "high": "Dirty"
+    }
   },
   "usage": {
     "title": "Usage",
@@ -113,8 +126,8 @@
     }
   },
   "units": {
-    "dkkPerKwh": "{value} DKK/kWh",
-    "gramCo2PerKwh": "{value} g CO2/kWh",
+    "dkkPerKwh": "DKK/kWh",
+    "gramCo2PerKwh": "g CO2/kWh",
     "kwh": "{value} kWh"
   },
   "errors": {

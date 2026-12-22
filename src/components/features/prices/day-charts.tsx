@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { ChartCard } from "@/components/charts/chart-card";
 import { HourBarChart, type HourBar } from "@/components/charts/hour-bar-chart";
 import {
   hasCo2,
@@ -6,37 +7,34 @@ import {
   type HourOverview,
 } from "@/lib/services/get-day-overview";
 import { getEnergyFormat, type EnergyFormat } from "./energy-format";
+import { LevelLegend, type LevelKind } from "./level-badge";
 
 interface DayChartsProps {
   hours: HourOverview[];
-  cheapestHours: HourOverview[];
-  greenestHours: HourOverview[];
   currentHour?: HourOverview;
 }
 
 // #region Components
 
-/** Price and CO2 per hour as two bar charts. The best hours get the accent colour. */
-export async function DayCharts({
-  hours,
-  cheapestHours,
-  greenestHours,
-  currentHour,
-}: DayChartsProps) {
+/** Price and CO2 per hour as two bar charts. Colours compare each hour with the day. */
+export async function DayCharts({ hours, currentHour }: DayChartsProps) {
   const t = await getTranslations("today");
+  const tLevels = await getTranslations("levels");
   const format = await getEnergyFormat();
 
   const priceBars = hours.filter(hasPrice).map((hour) => ({
     ...hourLabels(hour, currentHour, format),
     value: hour.priceDkkPerKwh,
     valueLabel: format.price(hour.priceDkkPerKwh),
-    highlighted: containsHour(cheapestHours, hour),
+    level: hour.priceLevel,
+    levelLabel: hour.priceLevel && tLevels(`price.${hour.priceLevel}`),
   }));
   const co2Bars = hours.filter(hasCo2).map((hour) => ({
     ...hourLabels(hour, currentHour, format),
     value: hour.co2GramPerKwh,
     valueLabel: format.co2(hour.co2GramPerKwh),
-    highlighted: containsHour(greenestHours, hour),
+    level: hour.co2Level,
+    levelLabel: hour.co2Level && tLevels(`co2.${hour.co2Level}`),
     muted: hour.co2IsForecast,
   }));
 
@@ -44,6 +42,7 @@ export async function DayCharts({
     <>
       <ChartSection
         title={t("priceChart")}
+        kind="price"
         bars={priceBars}
         hourHeading={t("hourHeading")}
         valueHeading={t("spotPrice")}
@@ -52,6 +51,7 @@ export async function DayCharts({
       />
       <ChartSection
         title={t("co2Chart")}
+        kind="co2"
         bars={co2Bars}
         hourHeading={t("hourHeading")}
         valueHeading={t("co2")}
@@ -63,6 +63,7 @@ export async function DayCharts({
 
 interface ChartSectionProps {
   title: string;
+  kind: LevelKind;
   bars: HourBar[];
   hourHeading: string;
   valueHeading: string;
@@ -70,24 +71,26 @@ interface ChartSectionProps {
   note: string;
 }
 
-function ChartSection({
+async function ChartSection({
   title,
+  kind,
   bars,
   hourHeading,
   valueHeading,
   note,
 }: ChartSectionProps) {
+  const t = await getTranslations("today");
+
   return (
-    <section>
-      <h2 className="mb-2 text-headline">{title}</h2>
+    <ChartCard title={title} note={`${t("levelNote")} ${note}`}>
       <HourBarChart
         bars={bars}
         title={title}
         hourHeading={hourHeading}
         valueHeading={valueHeading}
       />
-      <p className="mt-1 text-footnote text-muted-foreground">{note}</p>
-    </section>
+      <LevelLegend kind={kind} />
+    </ChartCard>
   );
 }
 
@@ -107,10 +110,6 @@ function hourLabels(
     rangeLabel: format.hourRange(hour.start),
     current: hour.start.getTime() === currentHour?.start.getTime(),
   };
-}
-
-function containsHour(list: HourOverview[], hour: HourOverview): boolean {
-  return list.some((item) => item.start.getTime() === hour.start.getTime());
 }
 
 // #endregion

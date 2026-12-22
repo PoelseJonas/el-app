@@ -1,5 +1,5 @@
 "use client";
-import { cn } from "cn";
+import { cn } from "@/lib/utils/cn";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

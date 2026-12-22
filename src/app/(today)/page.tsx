@@ -40,12 +40,7 @@ function TodayContent({ overview }: { overview: DayOverview }) {
         cheapestHours={overview.cheapestHours}
         greenestHours={overview.greenestHours}
       />
-      <DayCharts
-        hours={overview.hours}
-        cheapestHours={overview.cheapestHours}
-        greenestHours={overview.greenestHours}
-        currentHour={overview.currentHour}
-      />
+      <DayCharts hours={overview.hours} currentHour={overview.currentHour} />
     </div>
   );
 }

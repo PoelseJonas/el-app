@@ -6,6 +6,16 @@ import prettier from "eslint-config-prettier/flat";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // shadcn's CLI writes this import in new components; ours also knows theme.css.
+    files: ["src/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { name: "cn", message: 'Use "@/lib/utils/cn" instead.' },
+      ],
+    },
+  },
   // Turns off ESLint rules that conflict with Prettier. Must come last.
   prettier,
   // Override default ignores of eslint-config-next.
