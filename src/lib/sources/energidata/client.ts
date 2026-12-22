@@ -136,7 +136,8 @@ async function fetchDataset<T>(
   const signal = AbortSignal.timeout(TIMEOUT_MS);
 
   const response = await request(fetchFn, url, source, signal);
-  return validate(schema, await readJson(response, source, signal), source);
+  const data = parseJson(await readText(response, source), source);
+  return validate(schema, data, source);
 }
 
 /** Calls the API. Network errors and error statuses become a SourceUnavailableError. */
@@ -161,17 +162,23 @@ async function request(
   return response;
 }
 
-/** Reads the body. Running out of time here is a network error, just like before the headers. */
-async function readJson(
-  response: Response,
-  source: string,
-  signal: AbortSignal,
-): Promise<unknown> {
+/** Fails when the connection is lost or the time runs out halfway through the body. */
+async function readText(response: Response, source: string): Promise<string> {
   try {
-    return await response.json();
+    return await response.text();
   } catch (error) {
-    if (!signal.aborted) throw error;
     throw new SourceUnavailableError(source, "network", undefined, {
+      cause: error,
+    });
+  }
+}
+
+/** Not every answer is JSON: a server under maintenance can send a web page with status 200. */
+function parseJson(text: string, source: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new SourceUnavailableError(source, "invalid-response", undefined, {
       cause: error,
     });
   }
