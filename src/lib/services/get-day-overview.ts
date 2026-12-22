@@ -3,6 +3,7 @@
 // service does not know (or care) whether data comes from the API, a cache or a test fake.
 
 import { lowestHours } from "@/lib/calc/best-hours";
+import { levelsWithinDay, type Level } from "@/lib/calc/levels";
 import { averageCo2ByHour, averagePricesByHour } from "@/lib/calc/hourly";
 import type { Co2Source, PriceSource } from "@/lib/domain/sources";
 import type {
@@ -19,7 +20,11 @@ import { startOfHour } from "@/lib/utils/time";
 export interface HourOverview {
   start: Date;
   priceDkkPerKwh?: number;
+  /** The price compared with the rest of the day. Missing when the price is. */
+  priceLevel?: Level;
   co2GramPerKwh?: number;
+  /** The CO2 value compared with the rest of the day. Missing when the value is. */
+  co2Level?: Level;
   /** True if the CO2 value is (partly) a forecast. */
   co2IsForecast: boolean;
 }
@@ -108,17 +113,27 @@ function combineByHour(
   hourlyCo2: Co2Point[],
 ): HourOverview[] {
   const hourStarts = uniqueStarts([...hourlyPrices, ...hourlyCo2]);
+  const prices = withLevels(hourlyPrices, (point) => point.priceDkkPerKwh);
+  const co2Values = withLevels(hourlyCo2, (point) => point.co2GramPerKwh);
 
   return hourStarts.map((start) => {
-    const price = hourlyPrices.find((point) => sameTime(point.start, start));
-    const co2 = hourlyCo2.find((point) => sameTime(point.start, start));
+    const price = prices.find((point) => sameTime(point.start, start));
+    const co2 = co2Values.find((point) => sameTime(point.start, start));
     return {
       start,
       priceDkkPerKwh: price?.priceDkkPerKwh,
+      priceLevel: price?.level,
       co2GramPerKwh: co2?.co2GramPerKwh,
+      co2Level: co2?.level,
       co2IsForecast: co2?.isForecast ?? false,
     };
   });
+}
+
+/** The same points, each with its level compared with the others. */
+function withLevels<T>(points: T[], valueOf: (point: T) => number) {
+  const levels = levelsWithinDay(points.map(valueOf));
+  return points.map((point, index) => ({ ...point, level: levels[index] }));
 }
 
 /** Past hours cannot be used any more, so only the current and later hours are suggested. */

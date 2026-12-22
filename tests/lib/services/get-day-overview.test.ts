@@ -92,9 +92,30 @@ describe("getDayOverview", () => {
     expect(overview.currentHour).toEqual({
       start: new Date("2026-10-28T02:00:00Z"),
       priceDkkPerKwh: 3,
+      priceLevel: "high",
       co2GramPerKwh: 40,
+      co2Level: "low",
       co2IsForecast: false,
     });
+  });
+
+  it("gives an hour without a price no price level", async () => {
+    // Arrange: prices for three hours, CO2 for four.
+    const sources = fakeSources(
+      hourlyPrices([1, 2, 3]),
+      hourlyCo2([60, 50, 40, 30]),
+    );
+
+    // Act
+    const overview = await getDayOverview(sources, "DK1", day, halfPastTwo);
+
+    // Assert
+    expect(overview.hours.map((hour) => hour.priceLevel)).toEqual([
+      "low",
+      "mid",
+      "high",
+      undefined,
+    ]);
   });
 
   it("marks hours with a CO2 forecast", async () => {
