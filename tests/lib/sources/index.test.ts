@@ -3,6 +3,10 @@ import { parseEnv } from "@/lib/config/env";
 import { getConsumptionWeek } from "@/lib/services/get-consumption-week";
 import { chooseConsumptionSource } from "@/lib/services/choose-consumption-source";
 import { createConsumptionSources } from "@/lib/sources";
+import {
+  forgetImportedConsumption,
+  keepImportedConsumption,
+} from "@/lib/sources/csv/csv-consumption-source";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -22,6 +26,8 @@ async function fakeEloverblikApi(url: string): Promise<Response> {
     result: [{ id: meterId, success: false, errorCode: noDataAvailable }],
   });
 }
+
+afterEach(forgetImportedConsumption);
 
 describe("createConsumptionSources", () => {
   it("has no Eloverblik source without a token", () => {
@@ -96,5 +102,31 @@ describe("createConsumptionSources", () => {
 
     // Assert: token, meters and consumption, once each.
     expect(fetchFn).toHaveBeenCalledTimes(3);
+  });
+
+  it("has a CSV source only while a file is imported", () => {
+    // Arrange: the same registry before and after, because the app creates it once.
+    const sources = createConsumptionSources(parseEnv({}));
+    const before = sources.csv;
+
+    // Act
+    keepImportedConsumption({ points: [], leftOutHourCount: 0 });
+
+    // Assert
+    expect(before).toBeUndefined();
+    expect(sources.csv?.id).toBe("csv");
+  });
+
+  it("does not make an imported file the default for those who did not choose it", () => {
+    // Arrange
+    const sources = createConsumptionSources(parseEnv({}));
+    keepImportedConsumption({ points: [], leftOutHourCount: 0 });
+    const nothingSaved = undefined;
+
+    // Act
+    const source = chooseConsumptionSource(sources, nothingSaved);
+
+    // Assert
+    expect(source.id).toBe("demo");
   });
 });

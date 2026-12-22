@@ -89,7 +89,27 @@
       "label": "Usage data source",
       "eloverblik": "Eloverblik",
       "demo": "Sample data",
+      "csv": "CSV file",
       "eloverblikNeedsToken": "Eloverblik can be chosen once the app is set up with a token from eloverblik.dk."
+    }
+  },
+  "csvImport": {
+    "label": "Usage from a CSV file",
+    "help": "Choose a CSV file with your usage, downloaded from eloverblik.dk. It only stays in the app's memory and is gone when the app restarts.",
+    "file": "CSV file",
+    "submit": "Import file",
+    "submitting": "Importing …",
+    "remove": "Remove the file",
+    "period": "Your file covers {period}.",
+    "leftOut": "{count, plural, one {# hour is left out because its number is missing or uncertain.} other {# hours are left out because their numbers are missing or uncertain.}}",
+    "result": {
+      "imported": "The file is imported and chosen as the data source.",
+      "noFile": "Choose a file first.",
+      "tooLarge": "The file is too large. The limit is 4 MB.",
+      "unknownFormat": "This does not look like a CSV file with usage from eloverblik.dk.",
+      "unreadableLine": "Line {line} in the file could not be read, so nothing was imported.",
+      "noConsumption": "There is no usage in the file.",
+      "notAllowed": "Import is turned off because other devices can open the app and it has no login."
     }
   },
   "units": {

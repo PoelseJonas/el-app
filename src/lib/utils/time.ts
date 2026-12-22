@@ -5,6 +5,7 @@ import type { DateRange } from "@/lib/domain/types";
 
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
 
 // #region Public API
 
@@ -68,6 +69,36 @@ export function localHour(instant: Date, timeZone = DANISH_TIME_ZONE): number {
   return Number(hour);
 }
 
+/** A whole hour as shown on a clock, without a time zone. Month is 1-12. */
+export interface ClockTime {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+}
+
+/**
+ * When the clocks in `timeZone` show `clockTime`, earliest first. Normally once, but twice for the
+ * hour repeated when DST ends. Never for the hour skipped when it starts, or for e.g. 31 November.
+ */
+export function instantsAt(
+  clockTime: ClockTime,
+  timeZone = DANISH_TIME_ZONE,
+): Date[] {
+  if (!existsInCalendar(clockTime)) return [];
+
+  const asUtc = clockTimeAsUtc(clockTime);
+  // The offset only changes at DST, so the days around it have every offset that can apply.
+  const offsets = new Set([
+    offsetAt(asUtc - MS_PER_DAY, timeZone),
+    offsetAt(asUtc + MS_PER_DAY, timeZone),
+  ]);
+
+  return [...offsets]
+    .filter((offset) => offsetAt(asUtc - offset, timeZone) === offset)
+    .map((offset) => new Date(asUtc - offset));
+}
+
 /** Every hour start from `range.start` up to (not including) `range.end`. */
 export function hourStartsIn(range: DateRange): Date[] {
   const starts: Date[] = [];
@@ -84,6 +115,20 @@ export function hourStartsIn(range: DateRange): Date[] {
 // #endregion
 
 // #region Helpers
+
+function clockTimeAsUtc({ year, month, day, hour }: ClockTime): number {
+  return Date.UTC(year, month - 1, day, hour);
+}
+
+/** Date.UTC turns 31 November into 1 December, so a date that changes does not exist. */
+function existsInCalendar(clockTime: ClockTime): boolean {
+  const date = new Date(clockTimeAsUtc(clockTime));
+  return (
+    date.getUTCMonth() + 1 === clockTime.month &&
+    date.getUTCDate() === clockTime.day &&
+    date.getUTCHours() === clockTime.hour
+  );
+}
 
 /** The calendar date at `instant` in `timeZone`. Month is 1-12. */
 function localDate(instant: Date, timeZone: string) {
@@ -124,14 +169,26 @@ function localMidnight(
 
 /** How far `timeZone` is ahead of UTC at `time`, in ms (Copenhagen: 1 h in winter, 2 h in summer). */
 function offsetAt(time: number, timeZone: string): number {
-  const offsetName = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    timeZoneName: "longOffset",
-  })
+  const offsetName = offsetFormat(timeZone)
     .formatToParts(new Date(time))
     .find((part) => part.type === "timeZoneName")?.value;
 
   return parseGmtOffsetMinutes(offsetName ?? "GMT") * MS_PER_MINUTE;
+}
+
+const offsetFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** Kept, because creating one is slow and a file with a year of hours needs thousands of offsets. */
+function offsetFormat(timeZone: string): Intl.DateTimeFormat {
+  const known = offsetFormats.get(timeZone);
+  if (known) return known;
+
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    timeZoneName: "longOffset",
+  });
+  offsetFormats.set(timeZone, format);
+  return format;
 }
 
 /** "GMT+01:00" → 60, "GMT-03:30" → -210, "GMT" (UTC itself) → 0. */

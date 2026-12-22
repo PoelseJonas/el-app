@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isKnownHost } from "@/lib/config/known-hosts";
+import { canImportFiles, isKnownHost } from "@/lib/config/known-hosts";
 
 describe("isKnownHost", () => {
   it.each(["localhost", "localhost:3000", "127.0.0.1:3000", "[::1]:3000"])(
@@ -48,5 +48,29 @@ describe("isKnownHost", () => {
 
     // Assert
     expect(answers).toEqual([true, false]);
+  });
+});
+
+describe("canImportFiles", () => {
+  it("allows files while only this computer can open the app", () => {
+    // Arrange
+    const extraHosts: string[] = [];
+
+    // Act
+    const allowed = canImportFiles(extraHosts);
+
+    // Assert
+    expect(allowed).toBe(true);
+  });
+
+  it("refuses files when the app answers to another name", () => {
+    // Arrange: what `npm run phone` or a deployed app sets.
+    const extraHosts = ["192.0.2.10"];
+
+    // Act
+    const allowed = canImportFiles(extraHosts);
+
+    // Assert
+    expect(allowed).toBe(false);
   });
 });

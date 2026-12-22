@@ -7,6 +7,7 @@ import {
   lastFullDays,
   localHour,
   startOfHour,
+  instantsAt,
 } from "@/lib/utils/time";
 
 const MS_PER_HOUR = 3_600_000;
@@ -244,5 +245,46 @@ describe("hourStartsIn", () => {
 
     // Assert
     expect(starts).toEqual([]);
+  });
+});
+
+describe("instantsAt", () => {
+  it.each([
+    ["winter", [2026, 12, 1, 0], ["2026-11-30T23:00:00.000Z"]],
+    ["summer", [2026, 7, 1, 0], ["2026-06-30T22:00:00.000Z"]],
+    // 25.10.2026: 02-03 happens twice, first in summer time.
+    [
+      "the repeated hour in autumn",
+      [2026, 10, 25, 2],
+      ["2026-10-25T00:00:00.000Z", "2026-10-25T01:00:00.000Z"],
+    ],
+    [
+      "the hour before the repeated one",
+      [2026, 10, 25, 1],
+      ["2026-10-24T23:00:00.000Z"],
+    ],
+    [
+      "the hour after the repeated one",
+      [2026, 10, 25, 3],
+      ["2026-10-25T02:00:00.000Z"],
+    ],
+    // 28.03.2027: the clocks go from 02 to 03.
+    ["the skipped hour in spring", [2027, 3, 28, 2], []],
+    [
+      "the hour after the skipped one",
+      [2027, 3, 28, 3],
+      ["2027-03-28T01:00:00.000Z"],
+    ],
+    ["a date that does not exist", [2026, 2, 30, 0], []],
+    ["an hour that does not exist", [2026, 12, 1, 24], []],
+  ])("finds %s", (_name, [year, month, day, hour], expected) => {
+    // Arrange
+    const clockTime = { year, month, day, hour };
+
+    // Act
+    const instants = instantsAt(clockTime);
+
+    // Assert
+    expect(instants.map((instant) => instant.toISOString())).toEqual(expected);
   });
 });
