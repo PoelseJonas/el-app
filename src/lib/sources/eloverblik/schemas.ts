@@ -25,21 +25,29 @@ const utcTimestamp = z.iso.datetime().transform((text) => new Date(text));
 
 /**
  * GET /token. Swagger lists only `result`, but its text says errors can come with status 200 and
- * must be read from `success` and `errorCode`, so both are supported.
+ * must be read from `success` and `errorCode`, so both are read. They may be missing.
  */
 export const tokenResponseSchema = z.object({
+  success: z.boolean().nullish(),
   result: z.string().nullish(),
   errorCode: z.number().nullish(),
 });
 
-/** GET /meteringpoints/meteringpoints. */
+/**
+ * GET /meteringpoints/meteringpoints. Swagger allows null for the list and for each ID. A
+ * response without `result` at all is still refused, since it could be an error we do not know.
+ */
 export const meteringPointsResponseSchema = z.object({
-  result: z.array(
-    z.object({
-      meteringPointId: z.string().min(1),
-      typeOfMP: z.string().nullish(),
-    }),
-  ),
+  result: z
+    .array(
+      z.object({
+        meteringPointId: z.string().nullish(),
+        typeOfMP: z.string().nullish(),
+        isMovedOut: z.boolean().nullish(),
+      }),
+    )
+    .nullable()
+    .transform((meters) => meters ?? []),
 });
 export type MeteringPointsResponse = z.infer<
   typeof meteringPointsResponseSchema

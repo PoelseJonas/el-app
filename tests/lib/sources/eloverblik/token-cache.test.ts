@@ -129,4 +129,50 @@ describe("createTokenCache", () => {
     // Assert
     expect(token).toBe("token-2");
   });
+
+  it("repeats the error for a minute when the current token is refused", async () => {
+    // Arrange
+    const { cache, fetchToken, advance } = setup();
+    const refusal = new AuthExpiredError("eloverblik/gettimeseries");
+    cache.refuse(await cache.get(), refusal);
+    advance(59_999);
+
+    // Act
+    const result = cache.get();
+
+    // Assert
+    await expect(result).rejects.toBe(refusal);
+    expect(fetchToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a refusal of an older token", async () => {
+    // Arrange
+    const { cache } = setup();
+    const oldToken = await cache.get();
+    cache.discard(oldToken);
+    await cache.get();
+    cache.refuse(oldToken, new AuthExpiredError("eloverblik/gettimeseries"));
+
+    // Act
+    const token = await cache.get();
+
+    // Assert
+    expect(token).toBe("token-2");
+  });
+
+  it("ignores a refusal of an expiring token while the new one is on its way", async () => {
+    // Arrange
+    const { cache, advance } = setup();
+    const oldToken = await cache.get();
+    advance(24 * HOUR_MS);
+    const renewal = cache.get();
+    cache.refuse(oldToken, new AuthExpiredError("eloverblik/gettimeseries"));
+
+    // Act
+    const token = await cache.get();
+
+    // Assert
+    expect(token).toBe("token-2");
+    expect(await renewal).toBe("token-2");
+  });
 });

@@ -13,7 +13,7 @@ const LIFETIME_MS = 24 * 60 * MS_PER_MINUTE;
 const RENEW_BEFORE_EXPIRY_MS = 5 * MS_PER_MINUTE;
 
 /**
- * How long a refused refresh token is remembered. Eloverblik counts its 2 token calls per
+ * How long a refusal is remembered. Eloverblik counts its 2 token calls per
  * minute, so without this the third page view would say "too many calls", not "token expired".
  */
 const REMEMBER_REFUSAL_MS = MS_PER_MINUTE;
@@ -23,11 +23,13 @@ export interface TokenCache {
   get(): Promise<string>;
   /** Forgets `rejectedToken`, so the next get() fetches a new one. */
   discard(rejectedToken: string): void;
+  /** Makes get() repeat `error` for a minute. Ignored if `refusedToken` has been replaced. */
+  refuse(refusedToken: string, error: AuthExpiredError): void;
 }
 
 /**
- * Caches the result of `fetchToken`. An AuthExpiredError is repeated for a minute without a new
- * call. Other errors may be gone in a moment, so they are passed on and forgotten.
+ * Caches the result of `fetchToken`. An AuthExpiredError from it is remembered like refuse(), so
+ * it is repeated without a new call. Other errors may be gone in a moment, so they are passed on and forgotten.
  */
 export function createTokenCache(
   fetchToken: () => Promise<string>,
@@ -41,7 +43,12 @@ export function createTokenCache(
     // Read before the call: the lifetime starts when Eloverblik issues the token, not when
     // the answer arrives.
     const requestedAt = now().getTime();
-    const token = await fetchToken().catch(rememberRefusal);
+    // The old token is no longer current, so a late refusal of it cannot affect the new one.
+    cached = undefined;
+    const token = await fetchToken().catch((error: unknown) => {
+      if (error instanceof AuthExpiredError) rememberRefusal(error);
+      throw error;
+    });
     cached = {
       token,
       renewAt: requestedAt + LIFETIME_MS - RENEW_BEFORE_EXPIRY_MS,
@@ -49,11 +56,8 @@ export function createTokenCache(
     return token;
   }
 
-  function rememberRefusal(error: unknown): never {
-    if (error instanceof AuthExpiredError) {
-      refusal = { error, until: now().getTime() + REMEMBER_REFUSAL_MS };
-    }
-    throw error;
+  function rememberRefusal(error: AuthExpiredError): void {
+    refusal = { error, until: now().getTime() + REMEMBER_REFUSAL_MS };
   }
 
   return {
@@ -71,6 +75,13 @@ export function createTokenCache(
     discard(rejectedToken) {
       // Another caller may already have renewed it; that new token must be kept.
       if (cached?.token === rejectedToken) cached = undefined;
+    },
+
+    refuse(refusedToken, error) {
+      // A slow answer about an older token says nothing about the current one.
+      if (cached?.token !== refusedToken) return;
+      cached = undefined;
+      rememberRefusal(error);
     },
   };
 }

@@ -15,6 +15,7 @@ import type { ConsumptionSource } from "@/lib/domain/sources";
 import type { DateRange } from "@/lib/domain/types";
 import { DANISH_TIME_ZONE, dayRange } from "@/lib/utils/time";
 import type { z } from "zod";
+import { createBusyPause } from "./busy-pause";
 import { mapConsumption, mapMeteringPoints } from "./mapper";
 import {
   meteringPointsResponseSchema,
@@ -78,6 +79,7 @@ export function createEloverblikConsumptionSource({
   now = () => new Date(),
 }: EloverblikOptions): ConsumptionSource {
   const tokens = createTokenCache(fetchAccessToken, now);
+  const busyPause = createBusyPause(now);
 
   return {
     id: "eloverblik",
@@ -126,7 +128,7 @@ export function createEloverblikConsumptionSource({
     }
     checkStatus(response, TOKEN_SOURCE);
 
-    const { result, errorCode } = await readJson(
+    const { success, result, errorCode } = await readJson(
       response,
       tokenResponseSchema,
       TOKEN_SOURCE,
@@ -134,17 +136,33 @@ export function createEloverblikConsumptionSource({
     if (errorCode && REFRESH_TOKEN_ERRORS.includes(errorCode)) {
       throw new AuthExpiredError(TOKEN_SOURCE);
     }
-    if (!result) {
+    // On an error, `result` could hold a text instead of a token.
+    if (success === false || !result) {
       throw new SourceUnavailableError(TOKEN_SOURCE, "invalid-response");
     }
     return result;
   }
 
-  /** Calls the API with an access token. A 401 gives one more try with a new token. */
+  /**
+   * Calls the API with an access token. A 401 gives one more try with a new token. If that is
+   * refused too, a third would not help, so the refusal is remembered for a minute: every try
+   * uses the token calls, and only 2 per minute are allowed.
+   */
   async function fetchData(request: DataRequest): Promise<Response> {
-    let response = await sendWithAccessToken(request);
-    if (response.status === 401) response = await sendWithAccessToken(request);
-    if (response.status === 401) throw new AuthExpiredError(request.source);
+    const token = await tokens.get();
+    let response = await sendData(request, token);
+
+    if (response.status === 401) {
+      tokens.discard(token);
+      const newToken = await tokens.get();
+      response = await sendData(request, newToken);
+
+      if (response.status === 401) {
+        const error = new AuthExpiredError(request.source);
+        tokens.refuse(newToken, error);
+        throw error;
+      }
+    }
 
     // Swagger does not document 403 for data calls, so it is not taken as an expired token:
     // telling the customer to create a new one might not help.
@@ -152,16 +170,11 @@ export function createEloverblikConsumptionSource({
     return response;
   }
 
-  /** One data call. If the access token is refused, it is forgotten before returning. */
-  async function sendWithAccessToken({
-    source,
-    path,
-    body,
-  }: DataRequest): Promise<Response> {
-    const accessToken = await tokens.get();
-    const response = await send(path, accessToken, source, body);
-    if (response.status === 401) tokens.discard(accessToken);
-    return response;
+  function sendData(
+    { source, path, body }: DataRequest,
+    accessToken: string,
+  ): Promise<Response> {
+    return send(path, accessToken, source, body);
   }
 
   async function send(
@@ -170,6 +183,8 @@ export function createEloverblikConsumptionSource({
     source: string,
     body?: unknown,
   ): Promise<Response> {
+    busyPause.check(source);
+
     const headers: Record<string, string> = {
       Authorization: `Bearer ${token}`,
       // The API can also answer in XML.
@@ -192,12 +207,16 @@ export function createEloverblikConsumptionSource({
     }
   }
 
-  /** Turns 429 and other error statuses into typed errors. Nothing is retried. */
+  /**
+   * Turns 429 and other error statuses into typed errors. Nothing is retried, and after 429 or
+   * 503 no new calls are made until the wait is over.
+   */
   function checkStatus(response: Response, source: string): void {
-    if (response.status === 429) {
-      const retryAfter = response.headers.get("Retry-After");
-      throw new RateLimitedError(source, parseRetryAfter(retryAfter, now()));
-    }
+    const { status, headers } = response;
+    const retryAfter = parseRetryAfter(headers.get("Retry-After"), now());
+
+    if (status === 429 || status === 503) busyPause.start(status, retryAfter);
+    if (status === 429) throw new RateLimitedError(source, retryAfter);
     if (!response.ok) {
       throw new SourceUnavailableError(source, "http", response.status);
     }

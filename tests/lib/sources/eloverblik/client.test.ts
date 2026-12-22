@@ -18,7 +18,8 @@ const METER_ID = "000000000000000001";
 const BODY_TEXT = "text-from-the-response-body";
 
 const day = dayRange(new Date("2026-12-01T12:00:00Z"));
-const now = () => new Date("2026-12-21T12:00:00Z");
+const NOW = Date.parse("2026-12-21T12:00:00Z");
+const now = () => new Date(NOW);
 
 type Answer = (init?: RequestInit) => Response | Promise<Response>;
 
@@ -39,6 +40,7 @@ function setup({
   token = [tokenOk],
   data = [seriesOk],
 }: { token?: Answer[]; data?: Answer[] } = {}) {
+  let time = NOW;
   const calls: { path: string; init?: RequestInit }[] = [];
   const answerFrom = (answers: Answer[]) =>
     answers.length > 1 ? answers.shift()! : answers[0];
@@ -55,11 +57,14 @@ function setup({
     refreshToken: REFRESH_TOKEN,
     baseUrl: BASE_URL,
     fetch: fetchFn,
-    now,
+    now: () => new Date(time),
   });
+  const advance = (ms: number) => {
+    time += ms;
+  };
   const tokenCalls = () => calls.filter((call) => call.path === "/token");
   const dataCalls = () => calls.filter((call) => call.path !== "/token");
-  return { source, tokenCalls, dataCalls };
+  return { source, tokenCalls, dataCalls, advance };
 }
 
 /**
@@ -211,6 +216,33 @@ describe("requests", () => {
     },
   );
 
+  it("says that the body is JSON", async () => {
+    // Arrange
+    const { source, dataCalls } = setup();
+
+    // Act
+    await source.getConsumption(day, METER_ID);
+
+    // Assert
+    const headers = new Headers(dataCalls()[0].init?.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+  });
+
+  it("keeps tokens and consumption out of the fetch cache", async () => {
+    // Arrange
+    const { source, tokenCalls, dataCalls } = setup();
+
+    // Act
+    await source.getConsumption(day, METER_ID);
+
+    // Assert
+    const calls = [...tokenCalls(), ...dataCalls()];
+    expect(calls.map((call) => call.init?.cache)).toEqual([
+      "no-store",
+      "no-store",
+    ]);
+  });
+
   it("lists the consumption meters linked to the user", async () => {
     // Arrange
     const { source, dataCalls } = setup({
@@ -245,7 +277,9 @@ describe("expired tokens", () => {
   it.each([
     ["401", status(401)],
     ["403 (documented: not a refresh token)", status(403)],
+    ["200 with error 50000", json({ success: false, errorCode: 50000 })],
     ["200 with error 50001", json({ success: false, errorCode: 50001 })],
+    ["200 with error 50005", json({ success: false, errorCode: 50005 })],
   ])(
     "throws AuthExpiredError when the token call gives %s",
     async (_n, answer) => {
@@ -308,6 +342,88 @@ describe("expired tokens", () => {
     expect(tokenCalls()).toHaveLength(2);
     expect(dataCalls()).toHaveLength(2);
   });
+
+  it("remembers refused data calls for a minute, without any new calls", async () => {
+    // Arrange: the refresh token is fine, but a third token call would give 429. The tokens
+    // differ, like real ones: it is the second, retried token that must be remembered.
+    const { source, tokenCalls, dataCalls, advance } = setup({
+      token: [
+        json({ result: "token-1" }),
+        json({ result: "token-2" }),
+        status(429),
+      ],
+      data: [status(401)],
+    });
+    await errorFrom(source.getMeteringPoints());
+    advance(59_999);
+
+    // Act: another kind of call, since the same token is used for all of them.
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    expect(error).toMatchObject({ name: "AuthExpiredError" });
+    expect(tokenCalls()).toHaveLength(2);
+    expect(dataCalls()).toHaveLength(2);
+  });
+
+  it("tries again a minute after refused data calls", async () => {
+    // Arrange
+    const { source, advance } = setup({
+      data: [status(401), status(401), seriesOk],
+    });
+    await errorFrom(source.getConsumption(day, METER_ID));
+    advance(60_000);
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+  });
+
+  it("does not remember a 401 when the retry works", async () => {
+    // Arrange
+    const { source, tokenCalls } = setup({ data: [status(401), seriesOk] });
+    await source.getConsumption(day, METER_ID);
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+    expect(tokenCalls()).toHaveLength(2);
+  });
+
+  it("keeps a newer, working token when an older 401 arrives late", async () => {
+    // Arrange: the list of meters is refused twice, but the second 401 is slow. Meanwhile
+    // consumption is also refused with token 2 and gets token 3, which works.
+    const slowAnswer = Promise.withResolvers<Response>();
+    const slowCallStarted = Promise.withResolvers<void>();
+    const { source, tokenCalls } = setup({
+      token: [1, 2, 3].map((number) => json({ result: `token-${number}` })),
+      data: [
+        status(401),
+        () => {
+          slowCallStarted.resolve();
+          return slowAnswer.promise;
+        },
+        status(401),
+        seriesOk,
+      ],
+    });
+    const meteringPoints = errorFrom(source.getMeteringPoints());
+    await slowCallStarted.promise;
+    await source.getConsumption(day, METER_ID);
+    slowAnswer.resolve(new Response(null, { status: 401 }));
+    await meteringPoints;
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+    expect(tokenCalls()).toHaveLength(3);
+  });
 });
 
 describe("other errors", () => {
@@ -369,6 +485,10 @@ describe("other errors", () => {
     ["no token", { result: null }],
     ["an empty token", { result: "" }],
     [
+      "success: false with text where the token should be",
+      { success: false, errorCode: 50002, result: "error text" },
+    ],
+    [
       "an error that is not about the token",
       { success: false, errorCode: 50002 },
     ],
@@ -376,7 +496,7 @@ describe("other errors", () => {
     "throws SourceUnavailableError when the token answer has %s",
     async (_n, body) => {
       // Arrange
-      const { source } = setup({ token: [json(body)] });
+      const { source, dataCalls } = setup({ token: [json(body)] });
 
       // Act
       const error = await errorFrom(source.getMeteringPoints());
@@ -386,8 +506,128 @@ describe("other errors", () => {
         name: "SourceUnavailableError",
         reason: "invalid-response",
       });
+      expect(dataCalls()).toHaveLength(0);
     },
   );
+});
+
+describe("waiting when Eloverblik is busy", () => {
+  const busy = [
+    ["429 from the token call", "token", 429, { name: "RateLimitedError" }],
+    ["429 from a data call", "data", 429, { name: "RateLimitedError" }],
+    [
+      "503 from the token call",
+      "token",
+      503,
+      { name: "SourceUnavailableError", reason: "http", status: 503 },
+    ],
+    [
+      "503 from a data call",
+      "data",
+      503,
+      { name: "SourceUnavailableError", reason: "http", status: 503 },
+    ],
+  ] as const;
+
+  it.each(busy)(
+    "repeats the error for a minute without new calls after %s",
+    async (_n, call, code, expected) => {
+      // Arrange
+      const { source, tokenCalls, dataCalls, advance } = setup({
+        [call]: [status(code), call === "token" ? tokenOk : seriesOk],
+      });
+      await errorFrom(source.getMeteringPoints());
+      const callsBefore = tokenCalls().length + dataCalls().length;
+      advance(59_999);
+
+      // Act: another kind of call, since the limit is for the whole IP address.
+      const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+      // Assert
+      expect(error).toMatchObject(expected);
+      expect(tokenCalls().length + dataCalls().length).toBe(callsBefore);
+    },
+  );
+
+  it.each(busy)("tries again a minute after %s", async (_n, call, code) => {
+    // Arrange
+    const { source, advance } = setup({
+      [call]: [status(code), call === "token" ? tokenOk : seriesOk],
+    });
+    await errorFrom(source.getConsumption(day, METER_ID));
+    advance(60_000);
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+  });
+
+  it.each([429, 503])(
+    "still waits after a minute when Retry-After on %i is longer",
+    async (code) => {
+      // Arrange
+      const { source, dataCalls, advance } = setup({
+        data: [status(code, { "Retry-After": "120" }), seriesOk],
+      });
+      await errorFrom(source.getConsumption(day, METER_ID));
+      advance(119_999);
+
+      // Act
+      const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+      // Assert
+      expect(error).toBeInstanceOf(Error);
+      expect(dataCalls()).toHaveLength(1);
+    },
+  );
+
+  it("tries again before a minute when Retry-After is shorter", async () => {
+    // Arrange
+    const { source, advance } = setup({
+      data: [status(429, { "Retry-After": "10" }), seriesOk],
+    });
+    await errorFrom(source.getConsumption(day, METER_ID));
+    advance(10_000);
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+  });
+
+  it.each([500, 400])("does not wait after %i", async (code) => {
+    // Arrange
+    const { source } = setup({ data: [status(code), seriesOk] });
+    await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Act
+    const points = await source.getConsumption(day, METER_ID);
+
+    // Assert
+    expect(points).toHaveLength(23);
+  });
+
+  it("still says that the token is refused when Eloverblik is also busy", async () => {
+    // Arrange: a slow call ends with 503 after the token has been refused twice elsewhere.
+    const slowAnswer = Promise.withResolvers<Response>();
+    const { source } = setup({
+      token: [json({ result: "token-1" }), json({ result: "token-2" })],
+      data: [() => slowAnswer.promise, status(401)],
+    });
+    const meteringPoints = errorFrom(source.getMeteringPoints());
+    await errorFrom(source.getConsumption(day, METER_ID));
+    slowAnswer.resolve(new Response(null, { status: 503 }));
+    await meteringPoints;
+
+    // Act
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    expect(error).toMatchObject({ name: "AuthExpiredError" });
+  });
 });
 
 describe("timeout", () => {
@@ -441,17 +681,18 @@ describe("secrets in errors", () => {
   const unknownShape = json({
     result: [{ [ACCESS_TOKEN]: METER_ID, id: METER_ID, success: BODY_TEXT }],
   });
-  const rejectedMeter = json({
-    result: [
-      {
-        success: false,
-        errorCode: 20010,
-        errorText: SECRETS.join(" "),
-        stackTrace: SECRETS.join(" "),
-        id: METER_ID,
-      },
-    ],
-  });
+  const rejectedMeter = (errorCode: number) =>
+    json({
+      result: [
+        {
+          success: false,
+          errorCode,
+          errorText: SECRETS.join(" "),
+          stackTrace: SECRETS.join(" "),
+          id: METER_ID,
+        },
+      ],
+    });
 
   it.each<[string, string, { token?: Answer[]; data?: Answer[] }]>([
     ["token: 401", "AuthExpiredError", { token: [status(401)] }],
@@ -481,7 +722,12 @@ describe("secrets in errors", () => {
     [
       "data: rejected meter",
       "SourceUnavailableError",
-      { data: [rejectedMeter] },
+      { data: [rejectedMeter(20011)] },
+    ],
+    [
+      "data: no access to the meter",
+      "MeterAccessError",
+      { data: [rejectedMeter(20010)] },
     ],
   ])(
     "never contain tokens, IDs or response text (%s)",

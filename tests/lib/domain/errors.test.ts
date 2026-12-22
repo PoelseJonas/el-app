@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { AuthExpiredError, RateLimitedError } from "@/lib/domain/errors";
+import {
+  AuthExpiredError,
+  MeterAccessError,
+  RateLimitedError,
+} from "@/lib/domain/errors";
 
 describe("AuthExpiredError", () => {
   it("names the source, so the UI and the log can tell which token to renew", () => {
@@ -12,6 +16,22 @@ describe("AuthExpiredError", () => {
     // Assert
     expect(error).toMatchObject({ name: "AuthExpiredError", source });
     expect(error.message).toBe("eloverblik/token: token expired or invalid");
+  });
+});
+
+describe("MeterAccessError", () => {
+  it("names the source and says that access is missing", () => {
+    // Arrange
+    const source = "eloverblik/gettimeseries";
+
+    // Act
+    const error = new MeterAccessError(source);
+
+    // Assert
+    expect(error).toMatchObject({ name: "MeterAccessError", source });
+    expect(error.message).toBe(
+      "eloverblik/gettimeseries: no access to the meter",
+    );
   });
 });
 

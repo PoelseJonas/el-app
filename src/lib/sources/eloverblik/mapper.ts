@@ -4,7 +4,7 @@
 // Anything we do not understand becomes an error, never a guess: a wrong number would look just
 // as real as a right one in the UI. Error causes hold codes only, never IDs or values.
 
-import { SourceUnavailableError } from "@/lib/domain/errors";
+import { MeterAccessError, SourceUnavailableError } from "@/lib/domain/errors";
 import type {
   ConsumptionPoint,
   DateRange,
@@ -24,8 +24,25 @@ import type {
 const CONSUMPTION_METER = "E17";
 /** businessType for metered consumption. */
 const CONSUMPTION_SERIES = "A04";
-/** Error code NoDataAvailable. */
-const NO_DATA_AVAILABLE = 30015;
+/**
+ * Error codes that mean "no data" (Swagger, "MeterData"). 30018 is also used when the period only
+ * starts before the meter was registered. A new meter is therefore empty until its first full
+ * period has passed, which is better than an error that says to try again.
+ */
+const NO_DATA_CODES = [
+  30015, // NoDataAvailable
+  30018, // MeteringPointDataNotAvailableForTheRequestedPeriod
+];
+
+/** Error codes that mean we may not read the meter, so trying again later does not help. */
+const NO_ACCESS_CODES = [
+  20010, // RelationNotFound
+  30010, // DateNotCoveredByAuthorization: Swagger gives the same advice as for 30016
+  30016, // RelationHasExpired
+  40014, // "no authorization found"
+];
+
+const SOURCE = "eloverblik/gettimeseries";
 
 const HOURLY = "PT1H";
 const MS_PER_HOUR = 60 * 60_000;
@@ -44,7 +61,8 @@ const UNAVAILABLE_QUALITIES: QuantityPoint["out_Quantity.quality"][] = [
 // #region Public API
 
 /**
- * Consumption meters only. The label is just a number, because it may reach the browser and the
+ * Consumption meters the customer still uses. A meter from an old home would hide the current one,
+ * since the app shows the first meter. The label is just a number, because it may reach the browser and the
  * address, names and ID are personal data. Sorted by ID, so a meter keeps its number.
  */
 export function mapMeteringPoints(
@@ -52,7 +70,11 @@ export function mapMeteringPoints(
 ): MeteringPoint[] {
   const ids = response.result
     .filter((meter) => meter.typeOfMP === CONSUMPTION_METER)
-    .map((meter) => meter.meteringPointId)
+    .filter((meter) => !meter.isMovedOut)
+    // Without an ID we cannot ask for the meter's data, so such a meter is skipped.
+    .flatMap(({ meteringPointId }) =>
+      meteringPointId ? [meteringPointId] : [],
+    )
     .sort();
 
   return ids.map((id, index) => ({
@@ -103,10 +125,12 @@ type TimeSeriesResult = TimeSeriesResponse["result"][number];
 /** A meter can fail on its own (`success: false`) even though the HTTP status is 200. */
 function timeSeriesOf(result: TimeSeriesResult) {
   if (!result.success) {
-    if (result.errorCode === NO_DATA_AVAILABLE) return [];
-    throw invalidResponse(
-      `Eloverblik error code ${result.errorCode ?? "missing"}`,
-    );
+    const code = result.errorCode ?? "missing";
+    if (NO_DATA_CODES.some((noData) => noData === code)) return [];
+    if (NO_ACCESS_CODES.some((noAccess) => noAccess === code)) {
+      throw new MeterAccessError(SOURCE);
+    }
+    throw invalidResponse(`Eloverblik error code ${code}`);
   }
   if (!result.MyEnergyData_MarketDocument) {
     throw invalidResponse("success without a document");
@@ -173,12 +197,9 @@ function withoutRepeatedHours(points: ConsumptionPoint[]): ConsumptionPoint[] {
 }
 
 function invalidResponse(why: string): SourceUnavailableError {
-  return new SourceUnavailableError(
-    "eloverblik/gettimeseries",
-    "invalid-response",
-    undefined,
-    { cause: new Error(why) },
-  );
+  return new SourceUnavailableError(SOURCE, "invalid-response", undefined, {
+    cause: new Error(why),
+  });
 }
 
 // #endregion

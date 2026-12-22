@@ -36,6 +36,12 @@ const rawPoint = (
   "out_Quantity.quality": quality,
 });
 
+const rawMeter = (meteringPointId: string | null, overrides = {}) => ({
+  meteringPointId,
+  typeOfMP: "E17",
+  ...overrides,
+});
+
 const rawPoints = (count: number) =>
   Array.from({ length: count }, (_, index) => rawPoint(index + 1));
 
@@ -103,6 +109,86 @@ describe("mapMeteringPoints", () => {
         label: "Eloverblik 2",
       },
     ]);
+  });
+
+  it("leaves out meters the customer has moved out of", () => {
+    // Arrange: the old meter has the lowest ID, so it used to be chosen first.
+    const response = meteringPointsResponseSchema.parse({
+      result: [
+        rawMeter("000000000000000001", { isMovedOut: true }),
+        rawMeter("000000000000000002", { isMovedOut: false }),
+      ],
+    });
+
+    // Act
+    const meteringPoints = mapMeteringPoints(response);
+
+    // Assert
+    expect(meteringPoints.map(({ id }) => id)).toEqual(["000000000000000002"]);
+  });
+
+  it("returns an empty list when the customer has moved out of all meters", () => {
+    // Arrange
+    const response = meteringPointsResponseSchema.parse({
+      result: [rawMeter(METER_ID, { isMovedOut: true })],
+    });
+
+    // Act
+    const meteringPoints = mapMeteringPoints(response);
+
+    // Assert
+    expect(meteringPoints).toEqual([]);
+  });
+
+  it("counts a meter as active when nothing says the customer moved out", () => {
+    // Arrange
+    const response = meteringPointsResponseSchema.parse({
+      result: [rawMeter(METER_ID)],
+    });
+
+    // Act
+    const meteringPoints = mapMeteringPoints(response);
+
+    // Assert
+    expect(meteringPoints).toHaveLength(1);
+  });
+
+  it("reads null instead of a list as no meters", () => {
+    // Arrange: Swagger allows null for the list.
+    const response = meteringPointsResponseSchema.parse({ result: null });
+
+    // Act
+    const meteringPoints = mapMeteringPoints(response);
+
+    // Assert
+    expect(meteringPoints).toEqual([]);
+  });
+
+  it.each([null, ""])(
+    "skips a meter with the ID %j, but keeps the rest",
+    (id) => {
+      // Arrange: Swagger allows null for the ID. Without one we cannot ask for its data.
+      const response = meteringPointsResponseSchema.parse({
+        result: [rawMeter(id), rawMeter(METER_ID)],
+      });
+
+      // Act
+      const meteringPoints = mapMeteringPoints(response);
+
+      // Assert
+      expect(meteringPoints.map((meter) => meter.id)).toEqual([METER_ID]);
+    },
+  );
+
+  it("refuses a response without a list, which could be an unknown error", () => {
+    // Arrange
+    const response = { errorCode: 20011 };
+
+    // Act
+    const result = meteringPointsResponseSchema.safeParse(response);
+
+    // Assert
+    expect(result.success).toBe(false);
   });
 
   it("drops address and names already when validating", () => {
@@ -262,9 +348,12 @@ describe("mapConsumption", () => {
     expect(points).toEqual([]);
   });
 
-  it("returns an empty list when Eloverblik has no data (30015)", () => {
+  it.each([
+    ["no data", 30015],
+    ["a period outside the meter's data", 30018],
+  ])("returns an empty list for %s (%i)", (_name, errorCode) => {
     // Arrange
-    const response = parse(rejected(30015));
+    const response = parse(rejected(errorCode));
 
     // Act
     const points = mapConsumption(response, METER_ID, normalDay);
@@ -273,9 +362,30 @@ describe("mapConsumption", () => {
     expect(points).toEqual([]);
   });
 
+  it.each([
+    ["no relation to the meter", 20010],
+    ["a period the authorization does not cover", 30010],
+    ["an expired relation", 30016],
+    ["no authorization", 40014],
+  ])("throws MeterAccessError for %s (%i)", (_name, errorCode) => {
+    // Arrange
+    const response = parse(rejected(errorCode));
+
+    // Act
+    const act = () => mapConsumption(response, METER_ID, normalDay);
+
+    // Assert
+    expect(act).toThrow(
+      expect.objectContaining({
+        name: "MeterAccessError",
+        source: "eloverblik/gettimeseries",
+      }),
+    );
+  });
+
   it("throws with the code, but not the text, when the meter is rejected", () => {
     // Arrange
-    const response = parse(rejected(20010));
+    const response = parse(rejected(20011));
 
     // Act
     const act = () => mapConsumption(response, METER_ID, normalDay);
@@ -285,7 +395,7 @@ describe("mapConsumption", () => {
       expect.objectContaining({
         name: "SourceUnavailableError",
         reason: "invalid-response",
-        cause: new Error("Eloverblik error code 20010"),
+        cause: new Error("Eloverblik error code 20011"),
       }),
     );
   });
@@ -384,12 +494,12 @@ describe("personal data in mapper errors", () => {
       () => parse(rawResult([], { id: OTHER_METER_ID })),
     ],
     [
-      "Eloverblik error code 20010",
+      "Eloverblik error code 20011",
       () =>
         parse(
           rawResult([], {
             success: false,
-            errorCode: 20010,
+            errorCode: 20011,
             errorText: `${RESPONSE_TEXT} ${METER_ID}`,
             stackTrace: `${RESPONSE_TEXT} ${METER_ID}`,
           }),
