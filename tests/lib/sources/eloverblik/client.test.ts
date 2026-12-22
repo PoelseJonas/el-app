@@ -562,6 +562,29 @@ describe("waiting when Eloverblik is busy", () => {
     expect(points).toHaveLength(23);
   });
 
+  it.each([
+    ["0", "0"],
+    ["negative", "-60"],
+    ["a date in the past", "Mon, 21 Dec 2026 11:00:00 GMT"],
+  ])("waits 10 seconds when Retry-After is %s", async (_n, value) => {
+    // Arrange
+    const { source, dataCalls, advance } = setup({
+      data: [status(429, { "Retry-After": value }), seriesOk],
+    });
+    await errorFrom(source.getConsumption(day, METER_ID));
+    advance(9_999);
+
+    // Act
+    const error = await errorFrom(source.getConsumption(day, METER_ID));
+
+    // Assert
+    expect(error).toMatchObject({
+      name: "RateLimitedError",
+      retryAfterSeconds: 1,
+    });
+    expect(dataCalls()).toHaveLength(1);
+  });
+
   it.each([500, 400])("does not wait after %i", async (code) => {
     // Arrange
     const { source } = setup({ data: [status(code), seriesOk] });

@@ -256,7 +256,8 @@ function toDanishDate(instant: Date): string {
 /** Retry-After is either seconds or an HTTP date. Undefined when missing or unreadable. */
 function parseRetryAfter(value: string | null, now: Date): number | undefined {
   if (!value) return undefined;
-  if (/^\d+$/.test(value)) return Number(value);
+  // A negative number is not allowed, but Date.parse would read it as a year or a month.
+  if (/^-?\d+$/.test(value)) return Math.max(0, Number(value));
 
   const waitMs = Date.parse(value) - now.getTime();
   return Number.isNaN(waitMs)
