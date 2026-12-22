@@ -7,8 +7,7 @@
 // confusing runtime error into a clear build error.
 import "server-only";
 import { z } from "zod";
-
-const THIS_COMPUTER = ["localhost", "127.0.0.1", "[::1]"];
+import { THIS_COMPUTER } from "./known-hosts";
 
 /** Compares the parsed host name, so "http://localhost@example.com" does not pass as local. */
 function isSafeForToken(address: string): boolean {
@@ -35,6 +34,12 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => (value ? value : undefined)),
+  // Host names the app answers to besides this computer, separated by commas. Set by
+  // `npm run phone`. A deployed app must set it to its own domain.
+  ALLOWED_HOSTS: z
+    .string()
+    .default("")
+    .transform((value) => value.split(",").filter(Boolean)),
 });
 
 export type Env = z.infer<typeof envSchema>;

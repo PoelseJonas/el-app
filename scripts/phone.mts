@@ -48,7 +48,11 @@ export function openForPhone(
   runNext: (args: string[], env: Partial<NodeJS.ProcessEnv>) => void,
 ): void {
   const addresses = networkAddresses(interfaces);
-  const phoneEnv = phoneEnvironment(env, args);
+  const phoneEnv = {
+    ...phoneEnvironment(env, args),
+    // The app refuses all other host names (src/proxy.ts).
+    ALLOWED_HOSTS: addresses.join(","),
+  };
   runNext(["build"], phoneEnv);
 
   const urls = addresses.map((address) => `http://${address}:${PORT}`);

@@ -15,7 +15,19 @@ describe("parseEnv", () => {
       ENERGIDATA_BASE_URL: "https://api.energidataservice.dk",
       ELOVERBLIK_BASE_URL: "https://api.eloverblik.dk/customerapi/api",
       ELOVERBLIK_REFRESH_TOKEN: undefined,
+      ALLOWED_HOSTS: [],
     });
+  });
+
+  it("reads several extra host names", () => {
+    // Arrange
+    const variables = { ALLOWED_HOSTS: "192.0.2.10,192.0.2.11" };
+
+    // Act
+    const env = parseEnv(variables);
+
+    // Assert
+    expect(env.ALLOWED_HOSTS).toEqual(["192.0.2.10", "192.0.2.11"]);
   });
 
   it("treats an empty token as missing", () => {

@@ -134,6 +134,7 @@ describe("npm run phone", () => {
       "PRICE_AREA",
       "ENERGIDATA_BASE_URL",
       "ELOVERBLIK_BASE_URL",
+      "ALLOWED_HOSTS",
     ];
     const secrets = Object.keys(
       parseEnv({ ELOVERBLIK_REFRESH_TOKEN: "x" }),
@@ -147,5 +148,17 @@ describe("npm run phone", () => {
     expect(phoneEnv).toEqual(
       Object.fromEntries(secrets.map((name) => [name, ""])),
     );
+  });
+
+  it("lets the app answer to the computer's network address", () => {
+    // Arrange
+    const args: string[] = [];
+
+    // Act
+    const [, start] = openedWith(args);
+
+    // Assert
+    expect(start.args).toContain("0.0.0.0");
+    expect(start.env.ALLOWED_HOSTS).toBe("192.0.2.10");
   });
 });
