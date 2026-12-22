@@ -38,6 +38,22 @@ function fakeEloverblik(error?: Error): ConsumptionSource {
   };
 }
 
+/** Eloverblik lists the meters, but refuses to give their consumption. */
+function eloverblikWithoutAccess(meterCount: number): ConsumptionSource {
+  return {
+    id: "eloverblik",
+    getMeteringPoints: async () =>
+      Array.from({ length: meterCount }, (_, index) => ({
+        id: `fake-${index}`,
+        consumptionType: "electricity" as const,
+        label: "Test",
+      })),
+    getConsumption: async () => {
+      throw new MeterAccessError("eloverblik/gettimeseries");
+    },
+  };
+}
+
 describe("UsagePage", () => {
   it("says that the numbers are sample data when demo is the source", async () => {
     // Arrange
@@ -104,9 +120,7 @@ describe("UsagePage", () => {
 
   it("asks the user to check the meter when there is no access to it", async () => {
     // Arrange
-    consumptionSources.eloverblik = fakeEloverblik(
-      new MeterAccessError("eloverblik/gettimeseries"),
-    );
+    consumptionSources.eloverblik = eloverblikWithoutAccess(1);
 
     // Act
     renderWithIntl(await UsagePage());
@@ -118,13 +132,27 @@ describe("UsagePage", () => {
     const message = screen.getByRole("alert");
     expect(message).toHaveTextContent("Appen har ikke adgang til din måler");
     expect(message).toHaveTextContent("Tjek den på eloverblik.dk.");
+    expect(message).not.toHaveTextContent("elmålere");
+  });
+
+  it("says that there are more meters when there is no access to the first", async () => {
+    // Arrange
+    consumptionSources.eloverblik = eloverblikWithoutAccess(2);
+
+    // Act
+    renderWithIntl(await UsagePage());
+
+    // Assert
+    const message = screen.getByRole("alert");
+    expect(message).toHaveTextContent("Appen har ikke adgang til din måler");
+    expect(message).toHaveTextContent(
+      "Appen kan kun vise den første af dine 2 elmålere.",
+    );
   });
 
   it("offers neither sample data nor a retry when there is no access to the meter", async () => {
     // Arrange
-    consumptionSources.eloverblik = fakeEloverblik(
-      new MeterAccessError("eloverblik/gettimeseries"),
-    );
+    consumptionSources.eloverblik = eloverblikWithoutAccess(1);
 
     // Act
     renderWithIntl(await UsagePage());

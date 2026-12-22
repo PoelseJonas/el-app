@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   AuthExpiredError,
   MeterAccessError,
@@ -6,6 +6,7 @@ import {
   SourceUnavailableError,
 } from "@/lib/domain/errors";
 import type { ConsumptionSource } from "@/lib/domain/sources";
+import type { ConsumptionType } from "@/lib/domain/types";
 import { getUsageOverview } from "@/lib/services/get-usage-overview";
 import { hourStartsIn } from "@/lib/utils/time";
 
@@ -41,6 +42,28 @@ function failingSource(error: Error): ConsumptionSource {
     getMeteringPoints: async () => {
       throw error;
     },
+  };
+}
+
+/** Has a meter of each type, but only the first one refuses access to its consumption. */
+function sourceWithoutAccess(meterTypes: ConsumptionType[]): ConsumptionSource {
+  const source = realSource();
+  return {
+    ...source,
+    getMeteringPoints: async () =>
+      meterTypes.map((consumptionType, index) => ({
+        id: `meter-${index}`,
+        consumptionType,
+        label: "Test",
+      })),
+    getConsumption: vi.fn<ConsumptionSource["getConsumption"]>(
+      async (range, meteringPointId) => {
+        if (meteringPointId === "meter-0") {
+          throw new MeterAccessError("eloverblik/gettimeseries");
+        }
+        return source.getConsumption(range, meteringPointId);
+      },
+    ),
   };
 }
 
@@ -125,18 +148,36 @@ describe("getUsageOverview", () => {
 
   it("says that there is no access to the meter, without any numbers", async () => {
     // Arrange
-    const source: ConsumptionSource = {
-      ...realSource(),
-      getConsumption: async () => {
-        throw new MeterAccessError("eloverblik/gettimeseries");
-      },
-    };
+    const source = sourceWithoutAccess(["electricity"]);
 
     // Act
     const usage = await getUsageOverview(source, demoSource(), now);
 
     // Assert: exactly this, so neither demo data nor a reason for it.
-    expect(usage).toEqual({ status: "noMeterAccess" });
+    expect(usage).toEqual({
+      status: "noMeterAccess",
+      electricityMeterCount: 1,
+    });
+  });
+
+  it("counts the electricity meters when there is no access to the first, but reads no other", async () => {
+    // Arrange
+    const source = sourceWithoutAccess([
+      "electricity",
+      "coldWater",
+      "electricity",
+    ]);
+
+    // Act
+    const usage = await getUsageOverview(source, demoSource(), now);
+
+    // Assert: another meter can belong to another home, so it is never shown in silence.
+    // Exactly this, so the metering point IDs are not passed on either.
+    expect(usage).toEqual({
+      status: "noMeterAccess",
+      electricityMeterCount: 2,
+    });
+    expect(source.getConsumption).toHaveBeenCalledOnce();
   });
 
   it.each([

@@ -28,11 +28,21 @@ export default async function UsagePage() {
   }
 
   if (usage.status === "noMeterAccess") {
+    const { electricityMeterCount } = usage;
+    const hasMoreMeters = electricityMeterCount > 1;
+
     return (
       <>
         <PageHeader title={t("title")} />
         <StatusMessage kind="error" title={t("noMeterAccess.title")}>
           {t("noMeterAccess.text")}
+          {hasMoreMeters && (
+            <span className="mt-2 block">
+              {t("noMeterAccess.severalMeters", {
+                count: electricityMeterCount,
+              })}
+            </span>
+          )}
         </StatusMessage>
       </>
     );

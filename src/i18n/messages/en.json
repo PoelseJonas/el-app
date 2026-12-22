@@ -54,7 +54,8 @@
     },
     "noMeterAccess": {
       "title": "The app does not have access to your meter",
-      "text": "Check it on eloverblik.dk."
+      "text": "Check it on eloverblik.dk.",
+      "severalMeters": "The app can only show the first of your {count} electricity meters."
     },
     "demo": {
       "demoSource": {

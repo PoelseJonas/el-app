@@ -8,6 +8,7 @@ import { AuthExpiredError, MeterAccessError } from "@/lib/domain/errors";
 import type { ConsumptionSource } from "@/lib/domain/sources";
 import {
   getConsumptionWeek,
+  getElectricityMeters,
   type ConsumptionWeek,
 } from "./get-consumption-week";
 
@@ -24,7 +25,11 @@ export type UsageOverview =
   /** Waiting does not help: the customer has to link an electricity meter first. */
   | { status: "noMeter" }
   /** Waiting does not help: the customer has to give access to the meter again. */
-  | { status: "noMeterAccess" };
+  | {
+      status: "noMeterAccess";
+      /** The app only tries the first meter, so the page must say so when there are more. */
+      electricityMeterCount: number;
+    };
 
 /**
  * Only an expired token gives demo data: made-up numbers must never quietly replace real ones
@@ -43,10 +48,25 @@ export async function getUsageOverview(
       ? { status: "ready", week, demoReason: "demoSource" }
       : { status: "ready", week };
   } catch (error) {
-    if (error instanceof MeterAccessError) return { status: "noMeterAccess" };
+    if (error instanceof MeterAccessError) return noMeterAccess(source);
     if (!(error instanceof AuthExpiredError)) throw error;
 
     const week = await getConsumptionWeek(demoSource, now);
     return { status: "ready", week, demoReason: "tokenExpired" };
   }
+}
+
+/**
+ * Does not try the next meter: it can belong to another home, and the user must not see that
+ * home's consumption without knowing it. The Eloverblik source remembers its list of meters, so
+ * asking again is normally not a new call.
+ */
+async function noMeterAccess(
+  source: ConsumptionSource,
+): Promise<UsageOverview> {
+  const electricityMeters = await getElectricityMeters(source);
+  return {
+    status: "noMeterAccess",
+    electricityMeterCount: electricityMeters.length,
+  };
 }

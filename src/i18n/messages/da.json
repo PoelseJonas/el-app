@@ -54,7 +54,8 @@
     },
     "noMeterAccess": {
       "title": "Appen har ikke adgang til din måler",
-      "text": "Tjek den på eloverblik.dk."
+      "text": "Tjek den på eloverblik.dk.",
+      "severalMeters": "Appen kan kun vise den første af dine {count} elmålere."
     },
     "demo": {
       "demoSource": {
