@@ -3,8 +3,8 @@
 // so the components that use it are not async and can be rendered directly in tests.
 
 import { useFormatter, useTranslations } from "next-intl";
+import { createHourFormat } from "@/i18n/hour-format";
 import type { DateRange } from "@/lib/domain/types";
-import { localHour } from "@/lib/utils/time";
 
 export type ConsumptionFormat = ReturnType<typeof useConsumptionFormat>;
 
@@ -20,25 +20,13 @@ export function useConsumptionFormat() {
         maximumFractionDigits: decimals,
       }),
     });
-  // 24-hour clock in every language, as on the front page.
-  const hour = (start: Date) =>
-    format.dateTime(start, { hour: "2-digit", hourCycle: "h23" });
-
-  // Counted on the clock, not as one hour later in time: when the clocks go back, the first
-  // 02 hour is followed by another 02 and would otherwise read "kl. 02-02".
-  const nextClockHour = (start: Date) =>
-    format.number((localHour(start) + 1) % 24, { minimumIntegerDigits: 2 });
 
   return {
     /** "0,25 kWh": single hours are small, so they need 2 decimals. */
     hourKwh: (consumptionKwh: number) => kwh(consumptionKwh, 2),
     /** "10,5 kWh" for a day or longer. */
     totalKwh: (consumptionKwh: number) => kwh(consumptionKwh, 1),
-    /** "17" */
-    hour,
-    /** "kl. 17-18" */
-    hourRange: (start: Date) =>
-      tToday("hourRange", { from: hour(start), to: nextClockHour(start) }),
+    ...createHourFormat(format, tToday),
     /** "man." */
     weekday: (day: Date) => format.dateTime(day, { weekday: "short" }),
     /** "mandag 26. okt." */

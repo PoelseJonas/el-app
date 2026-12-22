@@ -22,8 +22,6 @@ export interface Co2Source {
 export interface ConsumptionSource {
   /** Stable identifier, e.g. "eloverblik" or "demo". */
   id: string;
-  /** @deprecated Not used: settings takes names from the messages. Delete with the last source that sets it. */
-  label?: string;
   /** The meters this source can read. Mirrors Eloverblik: list meters first, then fetch data. */
   getMeteringPoints(): Promise<MeteringPoint[]>;
   /** Returns an empty array, not an error, when there is no data for the range. */

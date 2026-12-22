@@ -64,8 +64,8 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
-      // relative: also cuts off absolutely positioned content, e.g. a chart's hidden table,
-      // which would otherwise make the whole page longer.
+      // relative: while the height animates, this also cuts off absolutely positioned content
+      // (e.g. text only for screen readers), which would otherwise make the page longer.
       className="relative overflow-hidden motion-reduce:animate-none data-open:animate-accordion-down data-closed:animate-accordion-up"
       {...props}
     >

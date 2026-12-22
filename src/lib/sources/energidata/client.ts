@@ -6,6 +6,7 @@ import type { Co2Source, PriceSource } from "@/lib/domain/sources";
 import type { DateRange, PriceArea } from "@/lib/domain/types";
 import { SourceUnavailableError } from "@/lib/domain/errors";
 import type { z } from "zod";
+import { callTimeout, readJson } from "../api-call";
 import {
   mapCo2Emissions,
   mapDayAheadPrices,
@@ -37,12 +38,6 @@ interface Query {
 }
 
 const DEFAULT_BASE_URL = "https://api.energidataservice.dk";
-
-/**
- * How long one call may take, including reading the answer. The number is this project's own
- * choice, not a limit from Energinet: long enough for a slow answer, short enough to wait for.
- */
-const TIMEOUT_MS = 10_000;
 
 /** The UTC time column of each dataset, used for sorting. */
 const TIME_COLUMNS = {
@@ -132,12 +127,8 @@ async function fetchDataset<T>(
   const source = `energidata/${dataset}`;
   const url = buildDatasetUrl(baseUrl, dataset, query);
 
-  // Covers the whole call: fetch also stops reading the body when the signal is aborted.
-  const signal = AbortSignal.timeout(TIMEOUT_MS);
-
-  const response = await request(fetchFn, url, source, signal);
-  const data = parseJson(await readText(response, source), source);
-  return validate(schema, data, source);
+  const response = await request(fetchFn, url, source);
+  return readJson(response, schema, source);
 }
 
 /** Calls the API. Network errors and error statuses become a SourceUnavailableError. */
@@ -145,11 +136,10 @@ async function request(
   fetchFn: Fetch,
   url: string,
   source: string,
-  signal: AbortSignal,
 ): Promise<Response> {
   let response: Response;
   try {
-    response = await fetchFn(url, { signal });
+    response = await fetchFn(url, { signal: callTimeout() });
   } catch (error) {
     throw new SourceUnavailableError(source, "network", undefined, {
       cause: error,
@@ -160,39 +150,6 @@ async function request(
     throw new SourceUnavailableError(source, "http", response.status);
   }
   return response;
-}
-
-/** Fails when the connection is lost or the time runs out halfway through the body. */
-async function readText(response: Response, source: string): Promise<string> {
-  try {
-    return await response.text();
-  } catch (error) {
-    throw new SourceUnavailableError(source, "network", undefined, {
-      cause: error,
-    });
-  }
-}
-
-/** Not every answer is JSON: a server under maintenance can send a web page with status 200. */
-function parseJson(text: string, source: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch (error) {
-    throw new SourceUnavailableError(source, "invalid-response", undefined, {
-      cause: error,
-    });
-  }
-}
-
-/** Checks the response against its zod schema; an unexpected shape becomes a typed error. */
-function validate<T>(schema: z.ZodType<T>, data: unknown, source: string): T {
-  const result = schema.safeParse(data);
-  if (!result.success) {
-    throw new SourceUnavailableError(source, "invalid-response", undefined, {
-      cause: result.error,
-    });
-  }
-  return result.data;
 }
 
 /** "2026-10-28T23:00" in UTC: the format the API takes for `start` and `end`. */

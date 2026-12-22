@@ -4,7 +4,7 @@
 //
 // Errors from here may be logged, so they never contain a token, headers, a metering point ID or
 // response text. Original errors are NOT passed on as `cause`: fetch quotes an invalid header
-// value (the token), and JSON.parse quotes the text it could not read.
+// value (the token). Reading the answer in ../api-call.ts follows the same rule.
 
 import {
   AuthExpiredError,
@@ -14,7 +14,7 @@ import {
 import type { ConsumptionSource } from "@/lib/domain/sources";
 import type { DateRange } from "@/lib/domain/types";
 import { DANISH_TIME_ZONE, dayRange } from "@/lib/utils/time";
-import type { z } from "zod";
+import { callTimeout, readJson } from "../api-call";
 import { createBusyPause } from "./busy-pause";
 import { mapConsumption, mapMeteringPoints } from "./mapper";
 import {
@@ -40,12 +40,6 @@ export interface EloverblikOptions {
 }
 
 const DEFAULT_BASE_URL = "https://api.eloverblik.dk/customerapi/api";
-
-/**
- * How long one call may take, including reading the answer. The number is this project's own
- * choice, not a limit from Energinet: long enough for a slow answer, short enough to wait for.
- */
-const TIMEOUT_MS = 10_000;
 
 /** One data call. `source` names it in errors, since the URL is never shown. */
 interface DataRequest {
@@ -83,7 +77,6 @@ export function createEloverblikConsumptionSource({
 
   return {
     id: "eloverblik",
-    label: "Eloverblik",
 
     async getMeteringPoints() {
       const source = "eloverblik/meteringpoints";
@@ -199,8 +192,7 @@ export function createEloverblikConsumptionSource({
         body: body ? JSON.stringify(body) : undefined,
         // Tokens and personal data must not end up in a shared or on-disk fetch cache.
         cache: "no-store",
-        // Covers the whole call: fetch also stops reading the body when the signal is aborted.
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: callTimeout(),
       });
     } catch {
       throw new SourceUnavailableError(source, "network");
@@ -228,47 +220,6 @@ export function createEloverblikConsumptionSource({
 // #endregion
 
 // #region Helpers
-
-/** Reads and validates the body. The error says which fields were wrong, not what they held. */
-async function readJson<T>(
-  response: Response,
-  schema: z.ZodType<T>,
-  source: string,
-): Promise<T> {
-  const result = schema.safeParse(
-    parseJson(await readText(response, source), source),
-  );
-  if (!result.success) {
-    throw new SourceUnavailableError(source, "invalid-response", undefined, {
-      cause: new Error(describeIssues(result.error)),
-    });
-  }
-  return result.data;
-}
-
-/** Fails when the connection is lost or the time runs out halfway through the body. */
-async function readText(response: Response, source: string): Promise<string> {
-  try {
-    return await response.text();
-  } catch {
-    throw new SourceUnavailableError(source, "network");
-  }
-}
-
-function parseJson(text: string, source: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new SourceUnavailableError(source, "invalid-response");
-  }
-}
-
-/** "result.0.success: invalid_type". Paths come from our own schemas, so they hold no data. */
-function describeIssues(error: z.ZodError): string {
-  return error.issues
-    .map((issue) => `${issue.path.join(".")}: ${issue.code}`)
-    .join(", ");
-}
 
 /**
  * The Danish calendar days that cover `range`, as the API wants them: `to` is not included and

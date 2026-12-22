@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 import { SourceUnavailableError } from "@/lib/domain/errors";
 import {
@@ -9,6 +10,7 @@ import {
 import co2Fixture from "@tests/fixtures/energidata/co2-emis.json";
 import forecastFixture from "@tests/fixtures/energidata/co2-emis-prog.json";
 import pricesFixture from "@tests/fixtures/energidata/day-ahead-prices.json";
+import { controlledTimeout } from "@tests/helpers/controlled-timeout";
 
 // #region Test data
 
@@ -33,45 +35,6 @@ const failingWithStatus =
 const failingNetwork: Fetch = async () => {
   throw new TypeError("fetch failed");
 };
-
-/**
- * Puts the timeout under the test's control, so nothing waits in real time. The two answers
- * below let it run out at the exact moment they describe.
- */
-function controlledTimeout() {
-  const controller = new AbortController();
-  const timeout = vi
-    .spyOn(AbortSignal, "timeout")
-    .mockReturnValue(controller.signal);
-  const expire = () =>
-    controller.abort(new DOMException("timed out", "TimeoutError"));
-
-  /** The server never answers. Like real fetch, only the signal can end the wait. */
-  const neverAnswers = (init?: RequestInit) =>
-    new Promise<Response>((_resolve, reject) => {
-      const signal = init?.signal;
-      signal?.addEventListener("abort", () => reject(signal.reason));
-      expire();
-    });
-
-  /** Status 200 arrives, but the body stops halfway. */
-  const neverFinishes = (init?: RequestInit) => {
-    const body = new ReadableStream(
-      {
-        pull(stream) {
-          const signal = init?.signal;
-          signal?.addEventListener("abort", () => stream.error(signal.reason));
-          expire();
-        },
-      },
-      // Nothing is read ahead, so pull() runs when the client starts reading the body.
-      { highWaterMark: 0 },
-    );
-    return new Response(body);
-  };
-
-  return { timeout, neverAnswers, neverFinishes };
-}
 
 // #endregion
 
@@ -195,6 +158,32 @@ describe("an answer that cannot be read", () => {
       source: "energidata/DayAheadPrices",
       reason: "network",
     });
+  });
+});
+
+describe("errors about an answer", () => {
+  const ANSWER_TEXT = "text-from-the-answer";
+
+  it.each([
+    ["not JSON", () => new Response(ANSWER_TEXT)],
+    [
+      "in an unexpected shape",
+      () => Response.json({ records: [{ TimeUTC: ANSWER_TEXT }] }),
+    ],
+  ])("never quote it when it is %s", async (_name, answer) => {
+    // Arrange
+    const source = createEnergiDataPriceSource({ fetch: async () => answer() });
+
+    // Act
+    const error: unknown = await source.getPrices(range, "DK1").then(
+      () => undefined,
+      (reason: unknown) => reason,
+    );
+
+    // Assert: inspect() follows message, stack, own fields and every nested cause.
+    const everything = inspect(error, { depth: Infinity, showHidden: true });
+    expect(error).toMatchObject({ reason: "invalid-response" });
+    expect(everything).not.toContain(ANSWER_TEXT);
   });
 });
 
