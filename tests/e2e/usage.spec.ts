@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-// The page uses the demo source, whose numbers are the same every day, so the tests do not
-// depend on the date: they look at the newest day, whatever it is.
+// The demo source has the same numbers every day, so the tests do not depend on the date: they
+// look at the newest day, whatever it is. It is chosen explicitly, because a computer with an
+// Eloverblik token in .env.local would otherwise show a real person's consumption.
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([
+    { name: "CONSUMPTION_SOURCE", value: "demo", url: baseURL },
+  ]);
+});
 
 test("says that the numbers are sample data", async ({ page }) => {
   // Arrange

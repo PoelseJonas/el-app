@@ -7,7 +7,12 @@ import type {
   DateRange,
   IntervalLength,
 } from "@/lib/domain/types";
-import { hourStartsIn, startOfHour } from "@/lib/utils/time";
+import {
+  addHour,
+  compareByStart,
+  hourStartsIn,
+  startOfHour,
+} from "@/lib/utils/time";
 
 // #region Types
 
@@ -65,7 +70,10 @@ function toConsumptionDay(
 ): ConsumptionDay {
   const hours = hourStartsIn(day).map((start) => ({
     start,
-    consumptionKwh: hourConsumption(pointsByHour.get(start.getTime()) ?? []),
+    consumptionKwh: hourConsumption(
+      start,
+      pointsByHour.get(start.getTime()) ?? [],
+    ),
   }));
 
   return {
@@ -80,6 +88,8 @@ function isMissing(hour: ConsumptionHour): boolean {
   return hour.consumptionKwh === undefined;
 }
 
+const MS_PER_MINUTE = 60_000;
+
 /** How much of an hour each interval covers. Days and months cannot be split into hours. */
 const MINUTES_COVERED: Partial<Record<IntervalLength, number>> = {
   "5min": 5,
@@ -88,20 +98,29 @@ const MINUTES_COVERED: Partial<Record<IntervalLength, number>> = {
 };
 
 /**
- * The hour's consumption, or undefined unless its points cover exactly 60 minutes. Three of four
- * quarters would give a too low number, and the same hour sent twice a too high one.
+ * The hour's consumption, or undefined unless its points cover the whole hour exactly once.
+ * Three of four quarters would give a too low number, and a repeated one can hide a gap.
  */
-function hourConsumption(points: ConsumptionPoint[]): number | undefined {
-  const minutesCovered = points.reduce(
-    (total, point) => total + (MINUTES_COVERED[point.intervalLength] ?? 0),
-    0,
-  );
-  const hasOtherIntervals = points.some(
-    (point) => MINUTES_COVERED[point.intervalLength] === undefined,
-  );
-  if (minutesCovered !== 60 || hasOtherIntervals) return undefined;
-
+function hourConsumption(
+  hourStart: Date,
+  points: ConsumptionPoint[],
+): number | undefined {
+  if (!coversHourOnce(hourStart, points)) return undefined;
   return sumKwh(points.map((point) => point.quantity));
+}
+
+/** True if each point starts where the one before ended, from the start of the hour to its end. */
+function coversHourOnce(hourStart: Date, points: ConsumptionPoint[]): boolean {
+  let coveredUntil = hourStart.getTime();
+
+  for (const point of points.toSorted(compareByStart)) {
+    const minutes = MINUTES_COVERED[point.intervalLength];
+    if (minutes === undefined) return false;
+    if (point.start.getTime() !== coveredUntil) return false;
+    coveredUntil += minutes * MS_PER_MINUTE;
+  }
+
+  return coveredUntil === addHour(hourStart).getTime();
 }
 
 // #endregion

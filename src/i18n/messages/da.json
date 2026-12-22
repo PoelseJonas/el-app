@@ -40,7 +40,7 @@
     "dayNoData": "Der er ingen data for denne dag endnu.",
     "delayNote": "Forbrug kommer 1-2 dage forsinket.",
     "empty": {
-      "title": "Ingen forbrug endnu",
+      "title": "Intet forbrug endnu",
       "text": "Der er ingen data for de sidste 7 dage. Forbrug kommer 1-2 dage forsinket."
     },
     "error": {
@@ -48,8 +48,14 @@
       "text": "Vent lidt, og prøv igen."
     },
     "demo": {
-      "title": "Du ser eksempeldata",
-      "text": "Tallene er opdigtede og er ikke dit eget forbrug."
+      "demoSource": {
+        "title": "Du ser eksempeldata",
+        "text": "Tallene er opdigtede og er ikke dit eget forbrug."
+      },
+      "tokenExpired": {
+        "title": "Dit token er udløbet eller ugyldigt",
+        "text": "Du ser eksempeldata, ikke dit eget forbrug. Opret et nyt token på eloverblik.dk for at se dine egne tal."
+      }
     }
   },
   "insights": {
@@ -68,6 +74,12 @@
       "system": "System",
       "light": "Lys",
       "dark": "Mørk"
+    },
+    "consumptionSource": {
+      "label": "Datakilde for forbrug",
+      "eloverblik": "Eloverblik",
+      "demo": "Eksempeldata",
+      "eloverblikNeedsToken": "Eloverblik kan først vælges, når appen er sat op med et token fra eloverblik.dk."
     }
   },
   "units": {

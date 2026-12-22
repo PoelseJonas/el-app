@@ -16,7 +16,7 @@ describe("StatusMessage", () => {
 
   it("does not announce missing data as an error", () => {
     // Arrange
-    const title = "Ingen forbrug endnu";
+    const title = "Intet forbrug endnu";
 
     // Act
     render(

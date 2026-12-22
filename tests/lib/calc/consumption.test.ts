@@ -152,6 +152,36 @@ describe("consumptionByDay", () => {
     expect(day.hours[0].consumptionKwh).toBeUndefined();
   });
 
+  // Each list has four quarters, 60 minutes in all, but they do not cover the hour.
+  it.each([
+    { minutes: [0, 15, 15, 45], why: "one is sent twice and one is missing" },
+    { minutes: [5, 20, 35, 50], why: "the last one runs into the next hour" },
+  ])("counts an hour as missing when $why", ({ minutes }) => {
+    // Arrange
+    const points = minutes.map((minute) =>
+      kwh(minutesAfter(normalDay.start, minute), 0.25, "15min"),
+    );
+
+    // Act
+    const [day] = consumptionByDay(points, [normalDay]);
+
+    // Assert
+    expect(day.hours[0].consumptionKwh).toBeUndefined();
+  });
+
+  it("adds the quarters of an hour whatever order they come in", () => {
+    // Arrange
+    const points = [45, 0, 30, 15].map((minute) =>
+      kwh(minutesAfter(normalDay.start, minute), 0.25, "15min"),
+    );
+
+    // Act
+    const [day] = consumptionByDay(points, [normalDay]);
+
+    // Assert
+    expect(day.hours[0].consumptionKwh).toBe(1);
+  });
+
   it("ignores points that are not in kWh", () => {
     // Arrange
     const points: ConsumptionPoint[] = [

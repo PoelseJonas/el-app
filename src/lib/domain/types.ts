@@ -44,7 +44,7 @@ export interface MeteringPoint {
   /** 18-digit DataHub ID. Personal data: never log it or put a real one in fixtures. */
   id: string;
   consumptionType: ConsumptionType;
-  /** Name shown in the UI, e.g. an address or "Demo". */
+  /** Name shown in the UI, e.g. "Eloverblik 1". May reach the browser: no address, name or ID. */
   label: string;
   /** Unknown for demo/CSV data; then the price area chosen in settings is used. */
   priceArea?: PriceArea;

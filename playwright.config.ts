@@ -39,6 +39,8 @@ export default defineConfig({
       env: {
         ENERGIDATA_BASE_URL: `http://localhost:${FIXTURE_PORT}`,
         PRICE_AREA: "DK1",
+        // Empty wins over .env.local, so the tests can never fetch a real person's consumption.
+        ELOVERBLIK_REFRESH_TOKEN: "",
       },
       url: `http://localhost:${APP_PORT}`,
       timeout: 180_000,

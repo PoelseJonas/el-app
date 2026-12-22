@@ -48,8 +48,14 @@
       "text": "Wait a moment and try again."
     },
     "demo": {
-      "title": "You are seeing sample data",
-      "text": "The numbers are made up and are not your own usage."
+      "demoSource": {
+        "title": "You are seeing sample data",
+        "text": "The numbers are made up and are not your own usage."
+      },
+      "tokenExpired": {
+        "title": "Your token has expired or is not valid",
+        "text": "You are seeing sample data, not your own usage. Create a new token on eloverblik.dk to see your own numbers."
+      }
     }
   },
   "insights": {
@@ -68,6 +74,12 @@
       "system": "System",
       "light": "Light",
       "dark": "Dark"
+    },
+    "consumptionSource": {
+      "label": "Usage data source",
+      "eloverblik": "Eloverblik",
+      "demo": "Sample data",
+      "eloverblikNeedsToken": "Eloverblik can be chosen once the app is set up with a token from eloverblik.dk."
     }
   },
   "units": {
