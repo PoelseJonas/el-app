@@ -62,8 +62,8 @@ const UNAVAILABLE_QUALITIES: QuantityPoint["out_Quantity.quality"][] = [
 
 /**
  * Consumption meters the customer still uses. A meter from an old home would hide the current one,
- * since the app shows the first meter. The label is just a number, because it may reach the browser and the
- * address, names and ID are personal data. Sorted by ID, so a meter keeps its number.
+ * since the app shows the first meter. The label is just a number, because it may reach the browser
+ * and the address, names and ID are personal data. Sorted by ID, so a meter keeps its number.
  */
 export function mapMeteringPoints(
   response: MeteringPointsResponse,
