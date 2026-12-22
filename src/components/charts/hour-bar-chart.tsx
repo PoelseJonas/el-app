@@ -4,7 +4,7 @@
 // (docs/architecture.md).
 // Labels are formatted on the server, because functions cannot be passed to a Client Component.
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils/cn";
 import { useFormatter } from "next-intl";
 import {
   Bar,

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
-import { cn } from "cn";
+import { cn } from "@/lib/utils/cn";
 import { AppShell } from "@/components/layout/app-shell";
 import { getSavedTheme } from "@/components/layout/get-saved-theme";
 import { themeClassName } from "@/components/layout/theme";

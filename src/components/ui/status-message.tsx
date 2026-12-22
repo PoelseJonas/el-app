@@ -1,6 +1,6 @@
 import { CircleAlert, Inbox } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils/cn";
 
 interface StatusMessageProps {
   kind: "error" | "empty";

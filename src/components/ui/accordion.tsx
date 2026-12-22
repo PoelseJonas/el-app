@@ -2,7 +2,7 @@
 // text styles from theme.css, a visible focus ring and no motion when the user prefers that.
 
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
-import { cn } from "cn";
+import { cn } from "@/lib/utils/cn";
 import { ChevronDownIcon } from "lucide-react";
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
