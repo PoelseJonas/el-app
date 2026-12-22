@@ -22,3 +22,48 @@ export class SourceUnavailableError extends Error {
     );
   }
 }
+
+/** The user's token has expired, was deleted or is not valid. Only a new token fixes it. */
+export class AuthExpiredError extends Error {
+  override readonly name = "AuthExpiredError";
+
+  constructor(
+    /** Which call was refused, e.g. "eloverblik/token". Never the token itself. */
+    readonly source: string,
+  ) {
+    super(`${source}: token expired or invalid`);
+  }
+}
+
+/**
+ * The source gives no access to the meter's data. Waiting does not help: the customer has to give
+ * access to the meter again.
+ */
+export class MeterAccessError extends Error {
+  override readonly name = "MeterAccessError";
+
+  constructor(
+    /** Which call was refused, e.g. "eloverblik/gettimeseries". Never the metering point ID. */
+    readonly source: string,
+  ) {
+    super(`${source}: no access to the meter`);
+  }
+}
+
+/** The source asked us to slow down (HTTP 429). Nothing is retried automatically. */
+export class RateLimitedError extends Error {
+  override readonly name = "RateLimitedError";
+
+  constructor(
+    /** Which call was limited, e.g. "eloverblik/token". */
+    readonly source: string,
+    /** Seconds to wait before trying again. Undefined when the source did not say. */
+    readonly retryAfterSeconds?: number,
+  ) {
+    const wait =
+      retryAfterSeconds === undefined
+        ? ""
+        : ` (retry in ${retryAfterSeconds} s)`;
+    super(`${source} rate limited${wait}`);
+  }
+}
