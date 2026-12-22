@@ -79,6 +79,29 @@ describe("UsagePage", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
+  it("says that no electricity meter was found, without sample data or a retry", async () => {
+    // Arrange
+    consumptionSources.eloverblik = {
+      ...fakeEloverblik(),
+      getMeteringPoints: async () => [],
+    };
+
+    // Act
+    renderWithIntl(await UsagePage());
+
+    // Assert: waiting does not help, so it must not say "no usage yet" either.
+    expect(
+      screen.getByRole("heading", { name: "Forbrug" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Appen fandt ingen elmåler")).toBeInTheDocument();
+    expect(
+      screen.getByText("Tjek på eloverblik.dk, at din måler er tilknyttet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Intet forbrug endnu")).not.toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("asks the user to check the meter when there is no access to it", async () => {
     // Arrange
     consumptionSources.eloverblik = fakeEloverblik(

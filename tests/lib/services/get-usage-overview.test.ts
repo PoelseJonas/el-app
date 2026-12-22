@@ -107,6 +107,22 @@ describe("getUsageOverview", () => {
     });
   });
 
+  it("says that there is no electricity meter, without any numbers", async () => {
+    // Arrange
+    const source: ConsumptionSource = {
+      ...realSource(),
+      getMeteringPoints: async () => [
+        { id: "water-meter", consumptionType: "coldWater", label: "Test" },
+      ],
+    };
+
+    // Act
+    const usage = await getUsageOverview(source, demoSource(), now);
+
+    // Assert: exactly this, so neither an empty week nor demo data.
+    expect(usage).toEqual({ status: "noMeter" });
+  });
+
   it("says that there is no access to the meter, without any numbers", async () => {
     // Arrange
     const source: ConsumptionSource = {

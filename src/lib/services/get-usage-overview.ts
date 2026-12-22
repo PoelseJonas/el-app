@@ -21,6 +21,8 @@ export type UsageOverview =
       /** Left out when the numbers are real. Otherwise the page must say that they are not. */
       demoReason?: DemoReason;
     }
+  /** Waiting does not help: the customer has to link an electricity meter first. */
+  | { status: "noMeter" }
   /** Waiting does not help: the customer has to give access to the meter again. */
   | { status: "noMeterAccess" };
 
@@ -35,6 +37,8 @@ export async function getUsageOverview(
 ): Promise<UsageOverview> {
   try {
     const week = await getConsumptionWeek(source, now);
+    if (week.electricityMeterCount === 0) return { status: "noMeter" };
+
     return source.id === demoSource.id
       ? { status: "ready", week, demoReason: "demoSource" }
       : { status: "ready", week };

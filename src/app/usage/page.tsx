@@ -16,6 +16,17 @@ export default async function UsagePage() {
   const t = await getTranslations("usage");
   const usage = await loadUsageOverview();
 
+  if (usage.status === "noMeter") {
+    return (
+      <>
+        <PageHeader title={t("title")} />
+        <StatusMessage kind="empty" title={t("noMeter.title")}>
+          {t("noMeter.text")}
+        </StatusMessage>
+      </>
+    );
+  }
+
   if (usage.status === "noMeterAccess") {
     return (
       <>

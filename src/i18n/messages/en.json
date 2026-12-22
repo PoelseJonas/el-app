@@ -48,6 +48,10 @@
       "title": "Your usage could not be loaded",
       "text": "Wait a moment and try again."
     },
+    "noMeter": {
+      "title": "The app found no electricity meter",
+      "text": "Check on eloverblik.dk that your meter is linked."
+    },
     "noMeterAccess": {
       "title": "The app does not have access to your meter",
       "text": "Check it on eloverblik.dk."
