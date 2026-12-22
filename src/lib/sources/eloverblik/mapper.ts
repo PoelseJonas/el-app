@@ -90,9 +90,16 @@ export function mapConsumption(
   meteringPointId: string,
   range: DateRange,
 ): ConsumptionPoint[] {
-  const points = periodsFor(response, meteringPointId)
+  const results = resultsFor(response, meteringPointId);
+  const points = results
+    .filter((result) => result.success)
+    .flatMap(periodsOf)
     .flatMap((period) => mapPeriod(period, meteringPointId))
     .filter(({ start }) => start >= range.start && start < range.end);
+
+  // The same meter can be listed both with data and with an error. An error only counts when
+  // there is nothing to show, otherwise it would hide real consumption.
+  if (points.length === 0) results.forEach(throwIfRejected);
 
   return withoutRepeatedHours(points).sort(compareByStart);
 }
@@ -101,41 +108,44 @@ export function mapConsumption(
 
 // #region Helpers
 
-/** The hourly consumption periods for one meter, after checking errors and the unit. */
-function periodsFor(
-  response: TimeSeriesResponse,
-  meteringPointId: string,
-): Period[] {
-  const results = response.result.filter(({ id }) => id === meteringPointId);
-  if (results.length === 0) throw invalidResponse("no result for the meter");
-
-  return results
-    .flatMap(timeSeriesOf)
-    .filter((series) => series.businessType === CONSUMPTION_SERIES)
-    .flatMap((series) => {
-      if (series["measurement_Unit.name"] !== "KWH") {
-        throw invalidResponse("unit is not KWH");
-      }
-      return series.Period;
-    });
-}
-
 type TimeSeriesResult = TimeSeriesResponse["result"][number];
 
-/** A meter can fail on its own (`success: false`) even though the HTTP status is 200. */
-function timeSeriesOf(result: TimeSeriesResult) {
-  if (!result.success) {
-    const code = result.errorCode ?? "missing";
-    if (NO_DATA_CODES.some((noData) => noData === code)) return [];
-    if (NO_ACCESS_CODES.some((noAccess) => noAccess === code)) {
-      throw new MeterAccessError(SOURCE);
-    }
-    throw invalidResponse(`Eloverblik error code ${code}`);
-  }
+/** Usually one, but a meter can be listed more than once (Swagger). */
+function resultsFor(
+  response: TimeSeriesResponse,
+  meteringPointId: string,
+): TimeSeriesResult[] {
+  const results = response.result.filter(({ id }) => id === meteringPointId);
+  if (results.length === 0) throw invalidResponse("no result for the meter");
+  return results;
+}
+
+/** The hourly consumption periods in a successful result, after checking the unit. */
+function periodsOf(result: TimeSeriesResult): Period[] {
   if (!result.MyEnergyData_MarketDocument) {
     throw invalidResponse("success without a document");
   }
-  return result.MyEnergyData_MarketDocument.TimeSeries;
+
+  return result.MyEnergyData_MarketDocument.TimeSeries.filter(
+    (series) => series.businessType === CONSUMPTION_SERIES,
+  ).flatMap((series) => {
+    if (series["measurement_Unit.name"] !== "KWH") {
+      throw invalidResponse("unit is not KWH");
+    }
+    return series.Period;
+  });
+}
+
+/** A meter can fail on its own (`success: false`) even though the HTTP status is 200. */
+function throwIfRejected({ success, errorCode }: TimeSeriesResult): void {
+  if (success) return;
+
+  const code = errorCode ?? "missing";
+  if (NO_DATA_CODES.some((noData) => noData === code)) return;
+  if (NO_ACCESS_CODES.some((noAccess) => noAccess === code)) {
+    throw new MeterAccessError(SOURCE);
+  }
+  throw invalidResponse(`Eloverblik error code ${code}`);
 }
 
 function mapPeriod(
