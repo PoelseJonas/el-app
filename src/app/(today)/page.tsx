@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { BestHoursSection } from "@/components/features/prices/best-hours-section";
 import { DayCharts } from "@/components/features/prices/day-charts";
 import { NowSummary } from "@/components/features/prices/now-summary";
@@ -11,10 +12,12 @@ import {
 } from "@/lib/services/get-day-overview";
 import { dayRange } from "@/lib/utils/time";
 import { cachedCo2Source, cachedPriceSource } from "../cached-sources";
+import { OwnUsageSection } from "./own-usage-section";
+import { OwnUsageSkeleton } from "./own-usage-skeleton";
 
 // #region Page
 
-/** "I dag": price and CO2 now, the best hours that are left, and price and CO2 per hour. */
+/** The user's own use first. Then "I dag": price and CO2 now, the best hours, and every hour. */
 export default async function TodayPage() {
   const t = await getTranslations("today");
   const overview = await loadTodayOverview();
@@ -22,6 +25,10 @@ export default async function TodayPage() {
 
   return (
     <>
+      {/* On its own, so slow or missing consumption does not hold back the prices. */}
+      <Suspense fallback={<OwnUsageSkeleton />}>
+        <OwnUsageSection />
+      </Suspense>
       <PageHeader title={t("title")} />
       {hasData ? (
         <TodayContent overview={overview} />
