@@ -246,6 +246,18 @@ describe("hourlyUsage", () => {
     expect(firstHour.costDkk).toBe(0);
   });
 
+  it("costs 0, not -0, when nothing is used at a negative price", () => {
+    // Arrange
+    const days = [dayUsing(normalDay, 0)];
+    const prices = [price(normalDay.start, -0.25)];
+
+    // Act
+    const [firstHour] = hourlyUsage(days, prices, []);
+
+    // Assert: toBe tells 0 and -0 apart.
+    expect(firstHour.costDkk).toBe(0);
+  });
+
   it("leaves out only the cost when an hour has no price", () => {
     // Arrange
     const days = [dayUsing(normalDay, 2)];

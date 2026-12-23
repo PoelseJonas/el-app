@@ -204,7 +204,8 @@ function multiplyKnown(
   b: number | undefined,
 ): number | undefined {
   if (a === undefined || b === undefined) return undefined;
-  return a * b;
+  // 0 × a negative price is -0, which would be shown as "-0,00 kr.". Adding 0 makes it 0.
+  return a * b + 0;
 }
 
 // #endregion
