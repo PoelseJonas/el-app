@@ -31,6 +31,49 @@ export function dayRange(
 }
 
 /**
+ * The local week (Monday to Sunday) containing `instant`, moved by `weekOffset` weeks, as a UTC
+ * range.
+ */
+export function weekRange(
+  instant: Date,
+  weekOffset = 0,
+  timeZone = DANISH_TIME_ZONE,
+): DateRange {
+  const { year, month, day } = localDate(instant, timeZone);
+  const monday = day - daysSinceMonday(year, month, day) + weekOffset * 7;
+
+  return {
+    start: localMidnight(year, month, monday, timeZone),
+    end: localMidnight(year, month, monday + 7, timeZone),
+  };
+}
+
+/** The local calendar month containing `instant`, moved by `monthOffset` months, as a UTC range. */
+export function monthRange(
+  instant: Date,
+  monthOffset = 0,
+  timeZone = DANISH_TIME_ZONE,
+): DateRange {
+  const { year, month } = localDate(instant, timeZone);
+  const shownMonth = month + monthOffset;
+
+  return {
+    start: localMidnight(year, shownMonth, 1, timeZone),
+    end: localMidnight(year, shownMonth + 1, 1, timeZone),
+  };
+}
+
+/** Week number as in Danish calendars (ISO 8601): week 1 is the one with the first Thursday. */
+export function weekNumber(instant: Date, timeZone = DANISH_TIME_ZONE): number {
+  const { year, month, day } = localDate(instant, timeZone);
+  const thursday = new Date(
+    Date.UTC(year, month - 1, day - daysSinceMonday(year, month, day) + 3),
+  );
+  const newYear = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  return 1 + Math.floor((thursday.getTime() - newYear) / (7 * MS_PER_DAY));
+}
+
+/**
  * The `count` most recent whole Danish calendar days, oldest first. The last one is yesterday,
  * because today is not over yet.
  */
@@ -67,12 +110,7 @@ export function compareByStart(a: { start: Date }, b: { start: Date }): number {
 
 /** The clock hour (0-23) at `instant` in `timeZone`, e.g. 18 for 17:30 UTC in Danish winter time. */
 export function localHour(instant: Date, timeZone = DANISH_TIME_ZONE): number {
-  const hour = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hour: "numeric",
-    hourCycle: "h23",
-  }).format(instant);
-  return Number(hour);
+  return Number(hourFormat(timeZone).format(instant));
 }
 
 /** A whole hour as shown on a clock, without a time zone. Month is 1-12. */
@@ -148,6 +186,28 @@ function localDate(instant: Date, timeZone: string) {
     month: partAsNumber("month"),
     day: partAsNumber("day"),
   };
+}
+
+/** 0 for Monday, 6 for Sunday. */
+function daysSinceMonday(year: number, month: number, day: number): number {
+  const sundayIsZero = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return (sundayIsZero + 6) % 7;
+}
+
+const hourFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** Kept for the same reason as in offsetFormat. */
+function hourFormat(timeZone: string): Intl.DateTimeFormat {
+  const known = hourFormats.get(timeZone);
+  if (known) return known;
+
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    hourCycle: "h23",
+  });
+  hourFormats.set(timeZone, format);
+  return format;
 }
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();

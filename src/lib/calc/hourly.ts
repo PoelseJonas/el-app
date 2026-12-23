@@ -22,6 +22,12 @@ export function averageCo2ByHour(points: Co2Point[]): Co2Point[] {
   return groupByHour(points).map(toHourlyCo2);
 }
 
+/** Simple mean, in the unit of the values. NaN when there are none. */
+export function mean(values: number[]): number {
+  const sum = values.reduce((total, value) => total + value, 0);
+  return sum / values.length;
+}
+
 // #endregion
 
 // #region Helpers
@@ -60,11 +66,6 @@ function groupByHour<T extends { start: Date }>(points: T[]): T[][] {
   }
 
   return [...groups.values()];
-}
-
-function mean(values: number[]): number {
-  const sum = values.reduce((total, value) => total + value, 0);
-  return sum / values.length;
 }
 
 // #endregion
