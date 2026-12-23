@@ -72,8 +72,9 @@ const getCo2Once = cache((start: number, end: number, area: PriceArea) =>
 
 async function getCachedCo2(range: DateRange, area: PriceArea) {
   "use cache";
-  // Measured CO2 gets a new value every 5 minutes.
-  cacheLife("minutes");
+  // Measured CO2 gets a new value every 5 minutes. Asking more often would also use the one call a
+  // minute that the older values are waiting for.
+  cacheLife({ stale: 5 * 60, revalidate: 5 * 60, expire: 60 * 60 });
   return co2Source.getCo2(range, area);
 }
 
