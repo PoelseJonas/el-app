@@ -9,15 +9,24 @@
 import { cacheLife } from "next/cache";
 import { cache } from "react";
 import type { Co2Source, PriceSource } from "@/lib/domain/sources";
-import type { DateRange, PriceArea } from "@/lib/domain/types";
+import type { DateRange, PriceArea, PricePoint } from "@/lib/domain/types";
 import { co2Source, priceSource } from "@/lib/sources";
 import { shownPeriod } from "@/lib/services/get-own-usage";
-import { dayRange } from "@/lib/utils/time";
+import {
+  createHistoryInBackground,
+  type HistoryInBackground,
+} from "@/lib/sources/history-in-background";
+import { dayRange, monthRange } from "@/lib/utils/time";
 
 // #region Public API
 
 export const cachedPriceSource: PriceSource = { getPrices };
 export const cachedCo2Source: Co2Source = { getCo2: getCachedCo2 };
+
+/** True while old values are on their way, so a page can show them when they arrive. */
+export function isHistoryLoading(): boolean {
+  return priceHistory().isLoading();
+}
 
 // #endregion
 
@@ -25,45 +34,24 @@ export const cachedCo2Source: Co2Source = { getCo2: getCachedCo2 };
 
 /**
  * Energi Data Service allows one DayAheadPrices call a minute (seen 23.12.2026), and the front page
- * needs both today's prices and a year of old ones. So everything up to and including today is
- * fetched in one call, and each caller gets its part of the answer.
- *
- * If that call fails, today's prices are fetched alone, and for a while they are not made to
- * depend on it again. A failed call also counts, so right after it the small one can be refused
- * too: then today's prices are back a minute later.
+ * needs both today's prices and a year of old ones. So the newest are fetched in one call, which
+ * today's prices come from, and the older ones arrive later in the background. Until then, or if
+ * they fail, the old prices are left out.
  */
 async function getPrices(range: DateRange, area: PriceArea) {
-  const now = new Date();
-  const today = dayRange(now);
-  const { start } = shownPeriod(now);
-  const isCovered = range.start >= start && range.end <= today.end;
-  if (!isCovered) return getCachedPrices(range, area);
-
-  const isOnlyToday = range.start >= today.start;
-  if (isOnlyToday && hasJustFailed(now)) return getCachedPrices(range, area);
-
-  try {
-    const prices = await getPricesOnce(
-      start.getTime(),
-      today.end.getTime(),
-      area,
-    );
-    return prices.filter(
-      (price) => price.start >= range.start && price.start < range.end,
-    );
-  } catch (error) {
-    failedAt = now;
-    if (!isOnlyToday) throw error;
+  const { older, newest } = coveredPeriods(new Date());
+  if (range.start < older.start || range.end > newest.end) {
     return getCachedPrices(range, area);
   }
-}
 
-const PAUSE_AFTER_FAILURE_MS = 10 * 60_000;
-let failedAt: Date | undefined;
-
-function hasJustFailed(now: Date): boolean {
-  if (!failedAt) return false;
-  return now.getTime() - failedAt.getTime() < PAUSE_AFTER_FAILURE_MS;
+  const newestPrices = await getPricesOnce(
+    newest.start.getTime(),
+    newest.end.getTime(),
+    area,
+  );
+  const olderPrices =
+    range.start < newest.start ? priceHistory().get(older, area) : [];
+  return within(range, [...olderPrices, ...newestPrices]);
 }
 
 /** Parts of one page that ask at the same time share the call, also before it is cached. */
@@ -87,6 +75,43 @@ async function getCachedCo2(range: DateRange, area: PriceArea) {
   // Measured CO2 gets a new value every 5 minutes.
   cacheLife("minutes");
   return co2Source.getCo2(range, area);
+}
+
+// #endregion
+
+// #region Newest and older values
+
+/** `newest` is about a month. Its start only moves once a month, so `older` is rarely loaded. */
+function coveredPeriods(now: Date): { older: DateRange; newest: DateRange } {
+  // A week back, so the last 7 days are also there at the start of a month.
+  const weekAgo = dayRange(now, -DAYS_ALWAYS_IN_NEWEST).start;
+  const newest = {
+    start: monthRange(weekAgo).start,
+    end: dayRange(now).end,
+  };
+  return {
+    older: { start: shownPeriod(weekAgo).start, end: newest.start },
+    newest,
+  };
+}
+
+const DAYS_ALWAYS_IN_NEWEST = 7;
+
+function within<T extends { start: Date }>(range: DateRange, points: T[]): T[] {
+  return points.filter(
+    (point) => point.start >= range.start && point.start < range.end,
+  );
+}
+
+/** On globalThis, because each page can get its own copy of this file. */
+const memory = globalThis as typeof globalThis & {
+  priceHistory?: HistoryInBackground<PricePoint>;
+};
+
+function priceHistory() {
+  return (memory.priceHistory ??= createHistoryInBackground((range, area) =>
+    priceSource.getPrices(range, area),
+  ));
 }
 
 // #endregion
