@@ -76,4 +76,6 @@ export interface HourlyUsage {
   co2GramPerKwh?: number;
   /** consumptionKwh × co2GramPerKwh. Left out when either is. */
   co2Gram?: number;
+  /** True if any of the hour's CO2 values is a forecast. Left out when co2GramPerKwh is. */
+  isCo2Forecast?: boolean;
 }

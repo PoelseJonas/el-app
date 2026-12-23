@@ -74,6 +74,7 @@ const completeHours = (day: DateRange): HourlyUsage[] =>
     costDkk: 1,
     co2GramPerKwh: 100,
     co2Gram: 200,
+    isCo2Forecast: false,
   }));
 
 const minutesAfter = (start: Date, minutes: number) =>
@@ -111,7 +112,46 @@ describe("hourlyUsage", () => {
       costDkk: 3,
       co2GramPerKwh: 80,
       co2Gram: 160,
+      isCo2Forecast: false,
     });
+  });
+
+  it("marks the CO2 as a forecast when one of the hour's values is", () => {
+    // Arrange: measured values reach 55 minutes into the hour.
+    const days = [dayUsing(normalDay, 1)];
+    const values = fiveMinuteCo2(
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+    );
+    const co2Points = values.with(-1, { ...values[11], isForecast: true });
+
+    // Act
+    const [firstHour] = hourlyUsage(days, [], co2Points);
+
+    // Assert
+    expect(firstHour.co2Gram).toBe(60);
+    expect(firstHour.isCo2Forecast).toBe(true);
+  });
+
+  it("does not say whether missing CO2 is a forecast", () => {
+    // Arrange
+    const days = [dayUsing(normalDay, 1)];
+
+    // Act
+    const [firstHour] = hourlyUsage(days, [], []);
+
+    // Assert
+    expect(firstHour.isCo2Forecast).toBeUndefined();
   });
 
   it("averages 15-minute prices and 5-minute CO2 values to the hour", () => {
@@ -306,8 +346,27 @@ describe("usageByDay", () => {
         hoursWithoutConsumption: 0,
         hoursWithoutCost: 0,
         hoursWithoutCo2: 0,
+        hoursWithForecastCo2: 0,
       },
     ]);
+  });
+
+  it("counts the forecast hours that are part of the CO2 sum", () => {
+    // Arrange: the third hour has a forecast but no consumption, so it is not in the sum.
+    const [measured, second, third] = completeHours(normalDay);
+    const forecast = { ...second, isCo2Forecast: true };
+    const notInSum = {
+      start: third.start,
+      co2GramPerKwh: 100,
+      isCo2Forecast: true,
+    };
+
+    // Act
+    const [day] = usageByDay([measured, forecast, notInSum]);
+
+    // Assert
+    expect(day.co2Gram).toBe(400);
+    expect(day.hoursWithForecastCo2).toBe(1);
   });
 
   it("puts each hour on its Danish day, in time order", () => {
@@ -360,6 +419,7 @@ describe("usageByDay", () => {
       hoursWithoutConsumption: 1,
       hoursWithoutCost: 2,
       hoursWithoutCo2: 2,
+      hoursWithForecastCo2: 0,
     });
   });
 

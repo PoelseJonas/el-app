@@ -39,6 +39,8 @@ export interface UsageSum {
   hoursWithoutCost: number;
   /** Hours left out of `co2Gram`, because the consumption or the CO2 value is missing. */
   hoursWithoutCo2: number;
+  /** Hours in `co2Gram` that use forecast CO2, so the sum is not fully measured. */
+  hoursWithForecastCo2: number;
 }
 
 // #endregion
@@ -64,7 +66,7 @@ export function hourlyUsage(
     toHourlyUsage(
       hour,
       priceByHour.get(hour.start.getTime())?.priceDkkPerKwh,
-      co2ByHour.get(hour.start.getTime())?.co2GramPerKwh,
+      co2ByHour.get(hour.start.getTime()),
     ),
   );
 }
@@ -128,8 +130,10 @@ function byStart<T extends { start: Date }>(items: T[]): Map<number, T> {
 function toHourlyUsage(
   { start, consumptionKwh }: ConsumptionHour,
   priceDkkPerKwh: number | undefined,
-  co2GramPerKwh: number | undefined,
+  co2: Co2Point | undefined,
 ): HourlyUsage {
+  const co2GramPerKwh = co2?.co2GramPerKwh;
+
   return {
     start,
     consumptionKwh,
@@ -137,6 +141,7 @@ function toHourlyUsage(
     costDkk: multiplyKnown(consumptionKwh, priceDkkPerKwh),
     co2GramPerKwh,
     co2Gram: multiplyKnown(consumptionKwh, co2GramPerKwh),
+    isCo2Forecast: co2?.isForecast,
   };
 }
 
@@ -166,7 +171,12 @@ function toUsageSum(start: Date, hours: HourlyUsage[]): UsageSum {
     hoursWithoutConsumption: countMissing(consumption),
     hoursWithoutCost: countMissing(costs),
     hoursWithoutCo2: countMissing(co2),
+    hoursWithForecastCo2: hours.filter(hasForecastEmission).length,
   };
+}
+
+function hasForecastEmission(hour: HourlyUsage): boolean {
+  return hour.co2Gram !== undefined && hour.isCo2Forecast === true;
 }
 
 function countMissing(values: (number | undefined)[]): number {
