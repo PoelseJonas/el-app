@@ -26,8 +26,7 @@ const CONSUMPTION_METER = "E17";
 const CONSUMPTION_SERIES = "A04";
 /**
  * Error codes that mean "no data" (Swagger, "MeterData"). 30018 is also used when the period only
- * starts before the meter was registered. A new meter is therefore empty until its first full
- * period has passed, which is better than an error that says to try again.
+ * starts before the meter was registered, see startsTooEarly.
  */
 const NO_DATA_CODES = [
   30015, // NoDataAvailable
@@ -41,6 +40,12 @@ const NO_ACCESS_CODES = [
   30016, // RelationHasExpired
   40014, // "no authorization found"
 ];
+
+/**
+ * The whole period is refused, but Swagger says to ask for a later start: when the meter was
+ * registered (30018), or when the authorization begins (30010). Not seen in a real answer yet.
+ */
+const STARTS_TOO_EARLY_CODES = [30010, 30018];
 
 const SOURCE = "eloverblik/gettimeseries";
 
@@ -82,6 +87,20 @@ export function mapMeteringPoints(
     consumptionType: "electricity",
     label: `Eloverblik ${index + 1}`,
   }));
+}
+
+/** True when a shorter period, with the same end, may have data although this one was refused. */
+export function startsTooEarly(
+  response: TimeSeriesResponse,
+  meteringPointId: string,
+): boolean {
+  const results = resultsFor(response, meteringPointId);
+  return (
+    results.every((result) => !result.success) &&
+    results.some(({ errorCode }) =>
+      STARTS_TOO_EARLY_CODES.some((tooEarly) => tooEarly === errorCode),
+    )
+  );
 }
 
 /** Hourly consumption in kWh for one meter, limited to `range` and sorted by time. */

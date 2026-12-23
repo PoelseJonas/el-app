@@ -1,7 +1,7 @@
 import { Database, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Banner } from "@/components/ui/banner";
-import type { DemoReason } from "@/lib/services/get-usage-overview";
+import type { DemoReason } from "@/lib/services/load-usage";
 
 const ICONS = {
   demoSource: <Database />,
