@@ -1,0 +1,921 @@
+{
+  "total": 8046,
+  "filters": "",
+  "sort": "Month asc",
+  "limit": 0,
+  "dataset": "PrivateConsumptionHeatingMonth",
+  "records": [
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 1951710.45
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 9349685.357
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 228736.16
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 37809898.888
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1820199.665
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 3749479.29
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 3469811.24
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "-",
+      "ConsumptionkWh": 990266.093
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 11092761.588
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 12764266.343
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 772895.04
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 42884.585
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 178985.167
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 2575403.9
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 137316.194
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 2228086.088
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 147,
+      "Municipality": "Frederiksberg",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 125249.82
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1264152.847
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 147,
+      "Municipality": "Frederiksberg",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 939291.71
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 147,
+      "Municipality": "Frederiksberg",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 7583405.229
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 147,
+      "Municipality": "Frederiksberg",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 164227.458
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1764778.498
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 737239.581
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 98708.223
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 13187.644
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 90641.25
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 6092496.266
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 3124637.303
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 76861.39
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 97169.029
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 223794.19
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 3562616.838
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 7018280.378
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 825,
+      "Municipality": "Læsø",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 955298.31
+    },
+    {
+      "Month": "2026-01-01T00:00:00",
+      "MunicipalityCode": 825,
+      "Municipality": "Læsø",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 348431.19
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 6287125.849
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 23605.98
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 9445626.838
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 42341505.916
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 325780.87
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 2146031.62
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1691227.013
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 3607103.73
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 4283388.606
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 14295308.972
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 2111679.001
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 491760.059
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 21782.75
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1443906.069
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 225268.24
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 38899.405
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 572112.768
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 12875.97
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 11637.694
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 3060478.417
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 147324.459
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 255849.76
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 2016128.984
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 23543.76
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 61641.951
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 82318.7
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 67043.833
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 77168.191
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 7337165.061
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 105776.271
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 41623.955
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 569627.04
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 62943.951
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 825,
+      "Municipality": "Læsø",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 551327.19
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 147,
+      "Municipality": "Frederiksberg",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 62583.66
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 1854032.46
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 3512224.814
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 825,
+      "Municipality": "Læsø",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 281369.33
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 147,
+      "Municipality": "Frederiksberg",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 9197971.012
+    },
+    {
+      "Month": "2026-10-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 6742.54
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 825,
+      "Municipality": "Læsø",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 590089.49
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 825,
+      "Municipality": "Læsø",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 258782.349
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 3208125.925
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 29862.398
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 2189216.419
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 147,
+      "Municipality": "Frederiksberg",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 7772723.303
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 147,
+      "Municipality": "Frederiksberg",
+      "HousingCategory": "Ukendt",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 83388.82
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 94774.863
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 23451.15
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 433444.57
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 30791.91
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 695340.06
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 11192.695
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 8351398.121
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 2456007.55
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 26412.76
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 5675859.915
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 34915205.511
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 13627.51
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1720807.753
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 3232448.182
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 79555.36
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 164150.42
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 8430702.847
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1163421.125
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 72095.222
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 607258.069
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 12627476.617
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1781640.194
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 201,
+      "Municipality": "Allerød",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 2632152.64
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 532637.704
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 36760.326
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 1670695.018
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 630,
+      "Municipality": "Vejle",
+      "HousingCategory": "Etageejendom",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 127168.881
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 151,
+      "Municipality": "Ballerup",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Andet",
+      "ConsumptionkWh": 148064.931
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Parcel- og rækkehuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 5124683.518
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Andet",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 46540.094
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 259,
+      "Municipality": "Køge",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 73394.009
+    },
+    {
+      "Month": "2026-11-01T00:00:00",
+      "MunicipalityCode": 101,
+      "Municipality": "København",
+      "HousingCategory": "Fritidshuse",
+      "HeatingCategory": "Elvarme eller varmepumpe",
+      "ConsumptionkWh": 153776.26
+    }
+  ]
+}
