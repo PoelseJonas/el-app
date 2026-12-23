@@ -3,13 +3,24 @@
 // would make the electricity look cheaper than it was.
 
 import {
+  coversHourOnce,
   sumKnown,
   type ConsumptionDay,
   type ConsumptionHour,
 } from "@/lib/calc/consumption";
 import { averageCo2ByHour, averagePricesByHour } from "@/lib/calc/hourly";
-import type { Co2Point, HourlyUsage, PricePoint } from "@/lib/domain/types";
-import { compareByStart, dayRange, startOfMonth } from "@/lib/utils/time";
+import type {
+  Co2Point,
+  HourlyUsage,
+  IntervalLength,
+  PricePoint,
+} from "@/lib/domain/types";
+import {
+  compareByStart,
+  dayRange,
+  startOfHour,
+  startOfMonth,
+} from "@/lib/utils/time";
 
 // #region Types
 
@@ -28,6 +39,8 @@ export interface UsageSum {
   hoursWithoutCost: number;
   /** Hours left out of `co2Gram`, because the consumption or the CO2 value is missing. */
   hoursWithoutCo2: number;
+  /** Hours in `co2Gram` that use forecast CO2, so the sum is not fully measured. */
+  hoursWithForecastCo2: number;
 }
 
 // #endregion
@@ -37,22 +50,23 @@ export interface UsageSum {
 /**
  * Consumption (kWh), spot price (DKK/kWh), cost (DKK) and CO2 (g) for every hour of `days`,
  * also the hours where something is missing. Prices and CO2 can be 15- and 5-minute values,
- * but must all be from the price area of the meter.
+ * but must all be from the price area of the meter. An hour they do not cover fully has no price
+ * or no CO2, because the mean of the values that did arrive could be far off.
  */
 export function hourlyUsage(
   days: ConsumptionDay[],
   prices: PricePoint[],
   co2Points: Co2Point[],
 ): HourlyUsage[] {
-  const priceByHour = byStart(averagePricesByHour(prices));
-  const co2ByHour = byStart(averageCo2ByHour(co2Points));
+  const priceByHour = byStart(averagePricesByHour(inCompleteHours(prices)));
+  const co2ByHour = byStart(averageCo2ByHour(inCompleteHours(co2Points)));
   const hours = days.flatMap((day) => day.hours);
 
   return hours.map((hour) =>
     toHourlyUsage(
       hour,
       priceByHour.get(hour.start.getTime())?.priceDkkPerKwh,
-      co2ByHour.get(hour.start.getTime())?.co2GramPerKwh,
+      co2ByHour.get(hour.start.getTime()),
     ),
   );
 }
@@ -96,6 +110,18 @@ export function dirtiestHours(
 
 // #region Helpers
 
+/** The points of the hours that are covered from start to end. */
+function inCompleteHours<
+  T extends { start: Date; intervalLength: IntervalLength },
+>(points: T[]): T[] {
+  const pointsByHour = Map.groupBy(points, (point) =>
+    startOfHour(point.start).getTime(),
+  );
+  return [...pointsByHour].flatMap(([hourStart, pointsOfHour]) =>
+    coversHourOnce(new Date(hourStart), pointsOfHour) ? pointsOfHour : [],
+  );
+}
+
 /** Items keyed by their start time (ms), because two equal Dates are not the same Map key. */
 function byStart<T extends { start: Date }>(items: T[]): Map<number, T> {
   return new Map(items.map((item) => [item.start.getTime(), item]));
@@ -104,8 +130,10 @@ function byStart<T extends { start: Date }>(items: T[]): Map<number, T> {
 function toHourlyUsage(
   { start, consumptionKwh }: ConsumptionHour,
   priceDkkPerKwh: number | undefined,
-  co2GramPerKwh: number | undefined,
+  co2: Co2Point | undefined,
 ): HourlyUsage {
+  const co2GramPerKwh = co2?.co2GramPerKwh;
+
   return {
     start,
     consumptionKwh,
@@ -113,6 +141,7 @@ function toHourlyUsage(
     costDkk: multiplyKnown(consumptionKwh, priceDkkPerKwh),
     co2GramPerKwh,
     co2Gram: multiplyKnown(consumptionKwh, co2GramPerKwh),
+    isCo2Forecast: co2?.isForecast,
   };
 }
 
@@ -142,7 +171,12 @@ function toUsageSum(start: Date, hours: HourlyUsage[]): UsageSum {
     hoursWithoutConsumption: countMissing(consumption),
     hoursWithoutCost: countMissing(costs),
     hoursWithoutCo2: countMissing(co2),
+    hoursWithForecastCo2: hours.filter(hasForecastEmission).length,
   };
+}
+
+function hasForecastEmission(hour: HourlyUsage): boolean {
+  return hour.co2Gram !== undefined && hour.isCo2Forecast === true;
 }
 
 function countMissing(values: (number | undefined)[]): number {
@@ -170,7 +204,8 @@ function multiplyKnown(
   b: number | undefined,
 ): number | undefined {
   if (a === undefined || b === undefined) return undefined;
-  return a * b;
+  // 0 × a negative price is -0, which would be shown as "-0,00 kr.". Adding 0 makes it 0.
+  return a * b + 0;
 }
 
 // #endregion
