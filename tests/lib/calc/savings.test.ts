@@ -65,14 +65,14 @@ describe("savingsFromMoving", () => {
     // Arrange: the second day starts at 23:00 UTC and is cheaper all day.
     const nextDay = dayRange(normalDay.start, 1);
     const hours = [
-      ...hoursPriced(normalDay, 5, 4),
-      ...hoursPriced(nextDay, 2, 1),
+      ...hoursPriced(normalDay, 4, 5),
+      ...hoursPriced(nextDay, 1, 2),
     ];
 
     // Act
     const savings = savingsFromMoving(hours, 1);
 
-    // Assert: 2 kWh × (5-4) on the first day and 2 kWh × (2-1) on the second.
+    // Assert: 2 kWh × (5-4) and 2 kWh × (2-1). Grouped by UTC date it would be 2 kWh × (5-1).
     expect(savings.savedDkk).toBe(4);
   });
 
