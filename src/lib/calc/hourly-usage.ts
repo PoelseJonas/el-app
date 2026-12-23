@@ -3,13 +3,24 @@
 // would make the electricity look cheaper than it was.
 
 import {
+  coversHourOnce,
   sumKnown,
   type ConsumptionDay,
   type ConsumptionHour,
 } from "@/lib/calc/consumption";
 import { averageCo2ByHour, averagePricesByHour } from "@/lib/calc/hourly";
-import type { Co2Point, HourlyUsage, PricePoint } from "@/lib/domain/types";
-import { compareByStart, dayRange, startOfMonth } from "@/lib/utils/time";
+import type {
+  Co2Point,
+  HourlyUsage,
+  IntervalLength,
+  PricePoint,
+} from "@/lib/domain/types";
+import {
+  compareByStart,
+  dayRange,
+  startOfHour,
+  startOfMonth,
+} from "@/lib/utils/time";
 
 // #region Types
 
@@ -37,15 +48,16 @@ export interface UsageSum {
 /**
  * Consumption (kWh), spot price (DKK/kWh), cost (DKK) and CO2 (g) for every hour of `days`,
  * also the hours where something is missing. Prices and CO2 can be 15- and 5-minute values,
- * but must all be from the price area of the meter.
+ * but must all be from the price area of the meter. An hour they do not cover fully has no price
+ * or no CO2, because the mean of the values that did arrive could be far off.
  */
 export function hourlyUsage(
   days: ConsumptionDay[],
   prices: PricePoint[],
   co2Points: Co2Point[],
 ): HourlyUsage[] {
-  const priceByHour = byStart(averagePricesByHour(prices));
-  const co2ByHour = byStart(averageCo2ByHour(co2Points));
+  const priceByHour = byStart(averagePricesByHour(inCompleteHours(prices)));
+  const co2ByHour = byStart(averageCo2ByHour(inCompleteHours(co2Points)));
   const hours = days.flatMap((day) => day.hours);
 
   return hours.map((hour) =>
@@ -95,6 +107,18 @@ export function dirtiestHours(
 // #endregion
 
 // #region Helpers
+
+/** The points of the hours that are covered from start to end. */
+function inCompleteHours<
+  T extends { start: Date; intervalLength: IntervalLength },
+>(points: T[]): T[] {
+  const pointsByHour = Map.groupBy(points, (point) =>
+    startOfHour(point.start).getTime(),
+  );
+  return [...pointsByHour].flatMap(([hourStart, pointsOfHour]) =>
+    coversHourOnce(new Date(hourStart), pointsOfHour) ? pointsOfHour : [],
+  );
+}
 
 /** Items keyed by their start time (ms), because two equal Dates are not the same Map key. */
 function byStart<T extends { start: Date }>(items: T[]): Map<number, T> {

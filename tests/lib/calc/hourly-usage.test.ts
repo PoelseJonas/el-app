@@ -12,6 +12,7 @@ import type {
   ConsumptionPoint,
   DateRange,
   HourlyUsage,
+  IntervalLength,
   PricePoint,
 } from "@/lib/domain/types";
 import { dayRange, hourStartsIn } from "@/lib/utils/time";
@@ -32,14 +33,22 @@ function kwh(start: Date, quantity: number): ConsumptionPoint {
   };
 }
 
-function price(start: Date, priceDkkPerKwh: number): PricePoint {
-  return { start, intervalLength: "hour", priceArea: "DK1", priceDkkPerKwh };
+function price(
+  start: Date,
+  priceDkkPerKwh: number,
+  intervalLength: IntervalLength = "hour",
+): PricePoint {
+  return { start, intervalLength, priceArea: "DK1", priceDkkPerKwh };
 }
 
-function co2(start: Date, co2GramPerKwh: number): Co2Point {
+function co2(
+  start: Date,
+  co2GramPerKwh: number,
+  intervalLength: IntervalLength = "hour",
+): Co2Point {
   return {
     start,
-    intervalLength: "hour",
+    intervalLength,
     priceArea: "DK1",
     co2GramPerKwh,
     isForecast: false,
@@ -70,6 +79,18 @@ const completeHours = (day: DateRange): HourlyUsage[] =>
 const minutesAfter = (start: Date, minutes: number) =>
   new Date(start.getTime() + minutes * 60_000);
 
+/** 15-minute prices from the start of the normal day. */
+const quarterPrices = (...prices: number[]) =>
+  prices.map((value, index) =>
+    price(minutesAfter(normalDay.start, index * 15), value, "15min"),
+  );
+
+/** 5-minute CO2 values from the start of the normal day. */
+const fiveMinuteCo2 = (...values: number[]) =>
+  values.map((value, index) =>
+    co2(minutesAfter(normalDay.start, index * 5), value, "5min"),
+  );
+
 // #endregion
 
 describe("hourlyUsage", () => {
@@ -96,19 +117,69 @@ describe("hourlyUsage", () => {
   it("averages 15-minute prices and 5-minute CO2 values to the hour", () => {
     // Arrange
     const days = [dayUsing(normalDay, 1)];
-    const prices = [0, 15, 30, 45].map((minutes, index) =>
-      price(minutesAfter(normalDay.start, minutes), index),
-    );
-    const co2Points = [0, 5, 10].map((minutes) =>
-      co2(minutesAfter(normalDay.start, minutes), 60 + minutes),
+    const prices = quarterPrices(1, 1, 1, 5);
+    const co2Points = fiveMinuteCo2(
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      80,
+      80,
+      80,
+      80,
+      80,
+      80,
     );
 
     // Act
     const [firstHour] = hourlyUsage(days, prices, co2Points);
 
     // Assert
-    expect(firstHour.priceDkkPerKwh).toBe(1.5);
-    expect(firstHour.co2GramPerKwh).toBe(65);
+    expect(firstHour.priceDkkPerKwh).toBe(2);
+    expect(firstHour.co2GramPerKwh).toBe(70);
+  });
+
+  it("has no price for an hour with a missing quarter", () => {
+    // Arrange: the missing fourth price could be anything, so the mean of three is a guess.
+    const days = [dayUsing(normalDay, 1)];
+    const prices = quarterPrices(1, 1, 1);
+
+    // Act
+    const [firstHour] = hourlyUsage(days, prices, []);
+
+    // Assert
+    expect(firstHour.priceDkkPerKwh).toBeUndefined();
+    expect(firstHour.costDkk).toBeUndefined();
+  });
+
+  it("has no CO2 for an hour with 11 of 12 values", () => {
+    // Arrange
+    const days = [dayUsing(normalDay, 1)];
+    const co2Points = fiveMinuteCo2(60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60);
+
+    // Act
+    const [firstHour] = hourlyUsage(days, [], co2Points);
+
+    // Assert
+    expect(firstHour.co2GramPerKwh).toBeUndefined();
+    expect(firstHour.co2Gram).toBeUndefined();
+  });
+
+  it("only leaves out the hour that is not covered", () => {
+    // Arrange: three quarters of the first hour, and all of the second.
+    const [first, second] = hourStartsIn(normalDay);
+    const days = [dayUsing(normalDay, 1)];
+    const prices = [...quarterPrices(1, 1, 1), price(second, 3)];
+
+    // Act
+    const hours = hourlyUsage(days, prices, []);
+
+    // Assert
+    expect(hours[0].start).toEqual(first);
+    expect(hours[0].priceDkkPerKwh).toBeUndefined();
+    expect(hours[1].priceDkkPerKwh).toBe(3);
   });
 
   it("has a negative cost when the price is negative", () => {
