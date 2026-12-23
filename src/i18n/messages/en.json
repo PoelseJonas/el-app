@@ -2,7 +2,7 @@
   "nav": {
     "label": "Main menu",
     "appName": "El-app",
-    "today": "Today",
+    "home": "Home",
     "usage": "Usage",
     "insights": "Insights",
     "settings": "Settings"
