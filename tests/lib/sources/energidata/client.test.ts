@@ -59,6 +59,7 @@ describe("buildDatasetUrl", () => {
       end: "2026-10-28T13:00",
       timezone: "UTC",
       filter: '{"PriceArea":["DK2"]}',
+      columns: "TimeUTC,PriceArea,DayAheadPriceDKK",
       sort: "TimeUTC asc",
     });
   });

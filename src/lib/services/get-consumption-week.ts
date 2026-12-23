@@ -7,8 +7,9 @@ import {
   type ConsumptionDay,
 } from "@/lib/calc/consumption";
 import type { ConsumptionSource } from "@/lib/domain/sources";
-import type { DateRange, MeteringPoint } from "@/lib/domain/types";
+import type { DateRange } from "@/lib/domain/types";
 import { lastFullDays } from "@/lib/utils/time";
+import { getElectricityMeters } from "./electricity-meters";
 
 // #region Types
 
@@ -59,14 +60,6 @@ export async function getConsumptionWeek(
     ),
     electricityMeterCount: electricityMeters.length,
   };
-}
-
-/** The first one is the meter the app shows. */
-export async function getElectricityMeters(
-  source: ConsumptionSource,
-): Promise<MeteringPoint[]> {
-  const meters = await source.getMeteringPoints();
-  return meters.filter((meter) => meter.consumptionType === "electricity");
 }
 
 // #endregion

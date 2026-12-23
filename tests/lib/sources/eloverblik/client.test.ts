@@ -237,6 +237,129 @@ describe("requests", () => {
   });
 });
 
+describe("a period that starts too early", () => {
+  /** Data from `firstDay`, like a meter that is new, or that the customer has just moved in to. */
+  function setupFrom(
+    firstDay: string,
+    errorCode: number,
+    /** The day after the newest one that has arrived. */
+    missingFrom = "9999-01-01",
+  ) {
+    const paths: string[] = [];
+    const source = createEloverblikConsumptionSource({
+      refreshToken: REFRESH_TOKEN,
+      baseUrl: BASE_URL,
+      now,
+      fetch: (async (input: string | URL | Request) => {
+        const path = String(input).replace(BASE_URL, "");
+        if (path === "/token") return Response.json({ result: ACCESS_TOKEN });
+        paths.push(path);
+        const [, from, to] = /gettimeseries\/([\d-]+)\/([\d-]+)/.exec(path)!;
+        return Response.json(
+          from < firstDay || from >= missingFrom
+            ? { result: [{ id: METER_ID, success: false, errorCode }] }
+            : seriesFor(from, to),
+        );
+      }) as Fetch,
+    });
+    return { source, paths };
+  }
+
+  /** 1 kWh in the first hour of each day. */
+  function seriesFor(from: string, to: string) {
+    const Period = [];
+    let day = dayRange(new Date(`${from}T12:00:00Z`));
+    const end = dayRange(new Date(`${to}T12:00:00Z`)).start;
+    for (; day.start < end; day = dayRange(day.end)) {
+      Period.push({
+        resolution: "PT1H",
+        timeInterval: {
+          start: day.start.toISOString(),
+          end: day.end.toISOString(),
+        },
+        Point: [
+          {
+            position: "1",
+            "out_Quantity.quantity": "1",
+            "out_Quantity.quality": "A04",
+          },
+        ],
+      });
+    }
+    const series = { businessType: "A04", "measurement_Unit.name": "KWH" };
+    return {
+      result: [
+        {
+          id: METER_ID,
+          success: true,
+          MyEnergyData_MarketDocument: { TimeSeries: [{ ...series, Period }] },
+        },
+      ],
+    };
+  }
+
+  const year = {
+    start: new Date("2025-11-30T23:00:00Z"),
+    end: new Date("2026-12-20T23:00:00Z"),
+  };
+
+  it.each([
+    ["the meter was registered (30018)", 30018],
+    ["the customer got access (30010)", 30010],
+  ])("still gives every day since %s", async (_name, errorCode) => {
+    // Arrange
+    const { source, paths } = setupFrom("2026-06-01", errorCode);
+
+    // Act
+    const points = await source.getConsumption(year, METER_ID);
+
+    // Assert: 1 June to 20 December is 203 days.
+    expect(points).toHaveLength(203);
+    expect(points[0].start).toEqual(new Date("2026-05-31T22:00:00Z"));
+    expect(points.at(-1)?.start).toEqual(new Date("2026-12-19T23:00:00Z"));
+    // 120 calls a minute are allowed.
+    expect(paths.length).toBeLessThanOrEqual(11);
+  });
+
+  it("still gives the days before when yesterday has not arrived yet", async () => {
+    // Arrange: a question about only 19 December is refused.
+    const { source } = setupFrom("2026-06-01", 30018, "2026-12-19");
+
+    // Act
+    const points = await source.getConsumption(year, METER_ID);
+
+    // Assert
+    expect(points[0]?.start).toEqual(new Date("2026-05-31T22:00:00Z"));
+  });
+
+  it("gives every day of a meter that is 3 days old", async () => {
+    // Arrange
+    const { source } = setupFrom("2026-12-18", 30018);
+
+    // Act
+    const points = await source.getConsumption(year, METER_ID);
+
+    // Assert
+    expect(points.map((point) => point.start)).toEqual([
+      new Date("2026-12-17T23:00:00Z"),
+      new Date("2026-12-18T23:00:00Z"),
+      new Date("2026-12-19T23:00:00Z"),
+    ]);
+  });
+
+  it("stops after a few calls when the newest days are refused too", async () => {
+    // Arrange
+    const { source, paths } = setupFrom("2027-01-01", 30010);
+
+    // Act
+    const error = await errorFrom(source.getConsumption(year, METER_ID));
+
+    // Assert
+    expect(error).toMatchObject({ name: "MeterAccessError" });
+    expect(paths).toHaveLength(5);
+  });
+});
+
 describe("expired tokens", () => {
   it.each([
     ["401", status(401)],
