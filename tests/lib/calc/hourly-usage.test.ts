@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { consumptionByDay, type ConsumptionDay } from "@/lib/calc/consumption";
-import { hourlyUsage, usageByDay, usageByMonth } from "@/lib/calc/hourly-usage";
+import {
+  dirtiestHours,
+  hourlyUsage,
+  mostExpensiveHours,
+  usageByDay,
+  usageByMonth,
+} from "@/lib/calc/hourly-usage";
 import type {
   Co2Point,
   ConsumptionPoint,
@@ -334,5 +340,65 @@ describe("usageByMonth", () => {
     expect(months).toHaveLength(1);
     expect(months[0].consumptionKwh).toBe(50);
     expect(months[0].hoursWithoutConsumption).toBe(24);
+  });
+});
+
+describe("mostExpensiveHours", () => {
+  /** The hours of a normal day with these costs, from midnight. */
+  const hoursCosting = (...costs: (number | undefined)[]): HourlyUsage[] =>
+    costs.map((costDkk, index) => ({
+      start: hourStartsIn(normalDay)[index],
+      costDkk,
+    }));
+
+  it("returns the hours with the highest cost, highest first", () => {
+    // Arrange
+    const hours = hoursCosting(1, 4, -2, 3);
+
+    // Act
+    const top = mostExpensiveHours(hours, 2);
+
+    // Assert
+    expect(top.map((hour) => hour.costDkk)).toEqual([4, 3]);
+  });
+
+  it("puts the earlier hour first when two cost the same", () => {
+    // Arrange: not in time order, so the order of the input cannot decide.
+    const [first, second, third] = hoursCosting(2, 2, 2);
+
+    // Act
+    const top = mostExpensiveHours([third, first, second], 2);
+
+    // Assert
+    expect(top).toEqual([first, second]);
+  });
+
+  it("leaves out hours without a cost, also when there are too few others", () => {
+    // Arrange
+    const hours = hoursCosting(undefined, -1, undefined);
+
+    // Act
+    const top = mostExpensiveHours(hours, 3);
+
+    // Assert
+    expect(top.map((hour) => hour.costDkk)).toEqual([-1]);
+  });
+});
+
+describe("dirtiestHours", () => {
+  it("ranks by the grams emitted, not by the cost or the grid's CO2 per kWh", () => {
+    // Arrange
+    const [first, second, third] = hourStartsIn(normalDay);
+    const hours: HourlyUsage[] = [
+      { start: first, costDkk: 1, co2GramPerKwh: 50, co2Gram: 300 },
+      { start: second, costDkk: 9, co2GramPerKwh: 200, co2Gram: 100 },
+      { start: third, costDkk: 5 },
+    ];
+
+    // Act
+    const top = dirtiestHours(hours, 3);
+
+    // Assert
+    expect(top.map((hour) => hour.start)).toEqual([first, second]);
   });
 });

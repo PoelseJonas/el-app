@@ -70,6 +70,28 @@ export function usageByMonth(hours: HourlyUsage[]): UsageSum[] {
   return sumByPeriod(hours, (hour) => startOfMonth(hour.start));
 }
 
+/**
+ * The `count` hours with the highest cost (DKK), highest first. On a tie the earlier hour is
+ * first. Hours without a cost cannot be ranked and are left out.
+ */
+export function mostExpensiveHours(
+  hours: HourlyUsage[],
+  count: number,
+): HourlyUsage[] {
+  return highestHours(hours, (hour) => hour.costDkk, count);
+}
+
+/**
+ * The `count` hours with the highest CO2 emission (g), highest first. On a tie the earlier hour
+ * is first. Hours without a CO2 value cannot be ranked and are left out.
+ */
+export function dirtiestHours(
+  hours: HourlyUsage[],
+  count: number,
+): HourlyUsage[] {
+  return highestHours(hours, (hour) => hour.co2Gram, count);
+}
+
 // #endregion
 
 // #region Helpers
@@ -125,6 +147,21 @@ function toUsageSum(start: Date, hours: HourlyUsage[]): UsageSum {
 
 function countMissing(values: (number | undefined)[]): number {
   return values.filter((value) => value === undefined).length;
+}
+
+function highestHours(
+  hours: HourlyUsage[],
+  valueOf: (hour: HourlyUsage) => number | undefined,
+  count: number,
+): HourlyUsage[] {
+  const ranked: { hour: HourlyUsage; value: number }[] = [];
+  for (const hour of hours) {
+    const value = valueOf(hour);
+    if (value !== undefined) ranked.push({ hour, value });
+  }
+
+  ranked.sort((a, b) => b.value - a.value || compareByStart(a.hour, b.hour));
+  return ranked.slice(0, count).map(({ hour }) => hour);
 }
 
 /** The product, or undefined when one of the values is not known. */
