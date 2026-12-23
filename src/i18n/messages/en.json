@@ -24,6 +24,53 @@
     "noHoursLeft": "There are no more hours today.",
     "noData": "There are no prices for today yet. Try again later."
   },
+  "ownUsage": {
+    "periods": "Show usage for",
+    "chart": "Your usage",
+    "back": "Back",
+    "notEnoughData": "There is not enough data yet.",
+    "tabs": {
+      "hours": "Hours",
+      "days": "Days",
+      "weeks": "Weeks",
+      "months": "Months"
+    },
+    "title": {
+      "yesterday": "Usage yesterday",
+      "yesterdayHours": "Yesterday {from} to {to}",
+      "dayHours": "{day}, {from} to {to}",
+      "lastWeek": "Last week, week {week}",
+      "week": "Week {week}",
+      "month": "Usage in {month}"
+    },
+    "axis": {
+      "yesterday": "Yesterday",
+      "night": "Night",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "line": {
+      "normal": "Normal",
+      "normalHours": "Normal: {amount}",
+      "weekday": "Normal {weekday}: {amount}",
+      "week": "Normal week: {amount}",
+      "lastYear": "Last year: {amount}",
+      "yearBefore": "The year before: {amount}"
+    },
+    "comparison": {
+      "less": "{amount} less",
+      "more": "{amount} more",
+      "amountWithShare": "{amount} ({share})",
+      "underOnePercent": "under 1%",
+      "thanNormal": "than normal",
+      "thanLastYear": "than last year",
+      "thanYearBefore": "than the year before",
+      "sameAsNormal": "Same as normal",
+      "sameAsLastYear": "Same as last year",
+      "sameAsYearBefore": "Same as the year before"
+    }
+  },
   "levels": {
     "price": {
       "low": "Cheap",
@@ -128,7 +175,9 @@
   "units": {
     "dkkPerKwh": "DKK/kWh",
     "gramCo2PerKwh": "g CO2/kWh",
-    "kwh": "{value} kWh"
+    "kwh": "{value} kWh",
+    "dkk": "DKK",
+    "kwhUnit": "kWh"
   },
   "errors": {
     "sourceUnavailable": "Prices and CO2 could not be loaded right now.",
