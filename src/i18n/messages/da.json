@@ -2,7 +2,7 @@
   "nav": {
     "label": "Hovedmenu",
     "appName": "El-app",
-    "today": "I dag",
+    "home": "Hjem",
     "usage": "Forbrug",
     "insights": "Indsigt",
     "settings": "Indstillinger"

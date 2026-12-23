@@ -22,5 +22,5 @@ test("remembers the language on the next page load", async ({ page }) => {
   await page.goto("/");
 
   // Assert
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Today");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
 });

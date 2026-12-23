@@ -20,7 +20,7 @@ test("says that the price is only the spot price", async ({ page }) => {
   await page.goto("/");
 
   // Assert
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("I dag");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hjem");
   await expect(page.getByText(note)).toBeVisible();
 });
 
