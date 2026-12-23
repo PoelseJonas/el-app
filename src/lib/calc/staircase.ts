@@ -1,6 +1,5 @@
 // Turns usage steps into the heights of the staircase on the front page.
 
-import { sumKnown } from "@/lib/calc/consumption";
 import type { OwnUsage, UsageStep } from "@/lib/calc/own-usage";
 
 // #region Types
@@ -20,34 +19,16 @@ export interface Staircase {
 // #region Public API
 
 /**
- * The four staircases. The ones with a "normal" line share one scale and one place for the line,
- * so 10 % more is equally high in all of them, and the line does not jump between tabs.
+ * The four staircases, each with its own scale: 3 hours differ much less from normal than a whole
+ * day, so with a shared scale their steps would be too small to see.
  */
 export function staircases(usage: OwnUsage): Record<keyof OwnUsage, Staircase> {
-  const differences = {
-    hours: hourDifferences(usage.hours),
-    days: usage.days.map(ownDifference),
-    weeks: usage.weeks.map(ownDifference),
-    months: usage.months.map(ownDifference),
-  };
-  const compared = (view: keyof OwnUsage) =>
-    hasEnoughNormals(usage[view]) ? differences[view] : [];
-  const scale = sharedScale([
-    ...compared("hours"),
-    ...compared("days"),
-    ...compared("weeks"),
-    ...compared("months"),
-  ]);
-
-  const toStaircase = (view: keyof OwnUsage): Staircase =>
-    hasEnoughNormals(usage[view])
-      ? aroundNormal(differences[view], scale)
-      : fromZero(usage[view]);
   return {
-    hours: toStaircase("hours"),
-    days: toStaircase("days"),
-    weeks: toStaircase("weeks"),
-    months: toStaircase("months"),
+    // In kWh: they are all part of the same day.
+    hours: toStaircase(usage.hours, differenceInKwh),
+    days: toStaircase(usage.days, differenceAsShare),
+    weeks: toStaircase(usage.weeks, differenceAsShare),
+    months: toStaircase(usage.months, differenceAsShare),
   };
 }
 
@@ -57,6 +38,15 @@ export function staircases(usage: OwnUsage): Record<keyof OwnUsage, Staircase> {
 
 type Difference = number | undefined;
 
+function toStaircase(
+  steps: UsageStep[],
+  differenceOf: (step: UsageStep) => Difference,
+): Staircase {
+  return hasEnoughNormals(steps)
+    ? aroundNormal(steps.map(differenceOf))
+    : fromZero(steps);
+}
+
 /** Otherwise most of the staircase would be holes, although the use itself is known. */
 function hasEnoughNormals(steps: UsageStep[]): boolean {
   const known = steps.filter((step) => step.consumptionKwh !== undefined);
@@ -64,41 +54,24 @@ function hasEnoughNormals(steps: UsageStep[]): boolean {
   return withNormal.length * 2 > known.length;
 }
 
-/** The difference from normal as a share of the step's own normal: 0.1 is 10 % more. */
-function ownDifference(step: UsageStep): Difference {
-  return differenceAsShareOf(step.normalKwh, step);
-}
-
-/** As a share of the whole day, so the 8 steps add up to the day's step. */
-function hourDifferences(steps: UsageStep[]): Difference[] {
-  const normalDay = sumKnown(steps.map((step) => step.normalKwh));
-  return steps.map((step) => differenceAsShareOf(normalDay, step));
-}
-
-function differenceAsShareOf(
-  whole: number | undefined,
-  { consumptionKwh, normalKwh }: UsageStep,
-): Difference {
-  // A share of 0 kWh does not exist.
-  if (!whole) return undefined;
+function differenceInKwh({ consumptionKwh, normalKwh }: UsageStep): Difference {
   if (consumptionKwh === undefined || normalKwh === undefined) return undefined;
-  return (consumptionKwh - normalKwh) / whole;
+  return consumptionKwh - normalKwh;
 }
 
-interface Scale {
-  most: number;
-  least: number;
+/** The difference from normal as a share of the step's own normal: 0.1 is 10 % more. */
+function differenceAsShare(step: UsageStep): Difference {
+  const difference = differenceInKwh(step);
+  // A share of 0 kWh does not exist.
+  if (difference === undefined || !step.normalKwh) return undefined;
+  return difference / step.normalKwh;
 }
 
-function sharedScale(differences: Difference[]): Scale {
+/** The step furthest over normal reaches the top, and the one furthest under the bottom. */
+function aroundNormal(differences: Difference[]): Staircase {
   const known = differences.filter((difference) => difference !== undefined);
-  return { most: Math.max(0, ...known), least: Math.min(0, ...known) };
-}
-
-function aroundNormal(
-  differences: Difference[],
-  { most, least }: Scale,
-): Staircase {
+  const most = Math.max(0, ...known);
+  const least = Math.min(0, ...known);
   // Every step is exactly normal: a flat line in the middle.
   const span = most - least;
   const placeOf = (difference: number) =>
