@@ -27,6 +27,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ now });
   vi.resetModules();
   Reflect.deleteProperty(globalThis, "priceHistory");
+  Reflect.deleteProperty(globalThis, "co2History");
   sources = await import("@/app/cached-sources");
   getCo2.mockReset();
   getCo2.mockImplementation(async (range, priceArea) =>
@@ -116,37 +117,33 @@ describe("cachedPriceSource", () => {
 });
 
 describe("cachedCo2Source", () => {
-  const lastYear = { start: monthRange(now, -13).start, end: today.start };
-  const everything = { start: lastYear.start, end: today.end };
-
-  it("asks the same question for today and for the last year", async () => {
-    // Arrange: a second call to the API within a minute would be refused.
-    const expectedCall = [everything, "DK1"];
-
-    // Act
-    const co2Today = await sources.cachedCo2Source.getCo2(today, "DK1");
-    const co2LastYear = await sources.cachedCo2Source.getCo2(lastYear, "DK1");
-
-    // Assert
-    expect(getCo2.mock.calls).toEqual([expectedCall, expectedCall]);
-    expect(co2Today.map(({ start }) => start)).toEqual(hourStartsIn(today));
-    expect(co2LastYear.map(({ start }) => start)).toEqual(
-      hourStartsIn(lastYear),
-    );
-  });
-
-  it("still has today's CO2 when the year of CO2 fails", async () => {
+  it("gets today's CO2 without waiting for, or asking for, a year", async () => {
     // Arrange
-    const answer = getCo2.getMockImplementation()!;
-    getCo2.mockImplementation(async (range, area) => {
-      if (range.start < today.start) throw new Error("too much");
-      return answer(range, area);
-    });
+    const expectedStarts = hourStartsIn(today);
 
     // Act
     const co2 = await sources.cachedCo2Source.getCo2(today, "DK1");
+    await vi.advanceTimersByTimeAsync(5 * A_MINUTE);
 
     // Assert
-    expect(co2).toHaveLength(24);
+    expect(co2.map(({ start }) => start)).toEqual(expectedStarts);
+    expect(getCo2.mock.calls).toEqual([[recent, "DK1"]]);
+  });
+
+  it("gives the newest CO2 at once, and the year when it has arrived", async () => {
+    // Arrange
+    const first = await sources.cachedCo2Source.getCo2(shown, "DK1");
+    const wasLoading = sources.isHistoryLoading();
+
+    // Act
+    await vi.advanceTimersByTimeAsync(A_MINUTE);
+    const second = await sources.cachedCo2Source.getCo2(shown, "DK1");
+
+    // Assert
+    const recentStarts = hourStartsIn({ ...shown, start: recent.start });
+    expect(first.map(({ start }) => start)).toEqual(recentStarts);
+    expect(wasLoading).toBe(true);
+    expect(second.map(({ start }) => start)).toEqual(hourStartsIn(shown));
+    expect(sources.isHistoryLoading()).toBe(false);
   });
 });
