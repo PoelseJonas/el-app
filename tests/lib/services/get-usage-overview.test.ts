@@ -81,7 +81,7 @@ describe("getUsageOverview", () => {
     expect(usage).not.toHaveProperty("demoReason");
     expect(usage).toMatchObject({
       status: "ready",
-      week: { totalKwh: 2 * HOURS_IN_WEEK },
+      usage: { totalKwh: 2 * HOURS_IN_WEEK },
     });
   });
 
@@ -107,7 +107,7 @@ describe("getUsageOverview", () => {
     expect(usage).toMatchObject({
       status: "ready",
       demoReason: "tokenExpired",
-      week: { totalKwh: HOURS_IN_WEEK },
+      usage: { totalKwh: HOURS_IN_WEEK },
     });
   });
 

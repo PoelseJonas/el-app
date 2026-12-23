@@ -12,12 +12,12 @@ import {
 export interface NavItem {
   href: string;
   /** Key under "nav" in src/i18n/messages/*.json. */
-  labelKey: "today" | "usage" | "insights" | "settings";
+  labelKey: "home" | "usage" | "insights" | "settings";
   icon: LucideIcon;
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: "/", labelKey: "today", icon: House },
+  { href: "/", labelKey: "home", icon: House },
   { href: "/usage", labelKey: "usage", icon: ChartColumn },
   { href: "/insights", labelKey: "insights", icon: Lightbulb },
   { href: "/settings", labelKey: "settings", icon: Settings },

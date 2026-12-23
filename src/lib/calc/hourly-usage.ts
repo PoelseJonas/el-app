@@ -88,10 +88,10 @@ export function usageByMonth(hours: HourlyUsage[]): UsageSum[] {
  * The `count` hours with the highest cost (DKK), highest first. On a tie the earlier hour is
  * first. Hours without a cost cannot be ranked and are left out.
  */
-export function mostExpensiveHours(
-  hours: HourlyUsage[],
+export function mostExpensiveHours<T extends HourlyUsage>(
+  hours: T[],
   count: number,
-): HourlyUsage[] {
+): T[] {
   return highestHours(hours, (hour) => hour.costDkk, count);
 }
 
@@ -154,11 +154,12 @@ function sumByPeriod(
     periodStart(hour).getTime(),
   );
   return [...hoursByPeriod].map(([start, hoursInPeriod]) =>
-    toUsageSum(new Date(start), hoursInPeriod),
+    sumUsage(new Date(start), hoursInPeriod),
   );
 }
 
-function toUsageSum(start: Date, hours: HourlyUsage[]): UsageSum {
+/** Sums `hours` whatever period they cover. */
+export function sumUsage(start: Date, hours: HourlyUsage[]): UsageSum {
   const consumption = hours.map((hour) => hour.consumptionKwh);
   const costs = hours.map((hour) => hour.costDkk);
   const co2 = hours.map((hour) => hour.co2Gram);
@@ -183,12 +184,12 @@ function countMissing(values: (number | undefined)[]): number {
   return values.filter((value) => value === undefined).length;
 }
 
-function highestHours(
-  hours: HourlyUsage[],
-  valueOf: (hour: HourlyUsage) => number | undefined,
+function highestHours<T extends HourlyUsage>(
+  hours: T[],
+  valueOf: (hour: T) => number | undefined,
   count: number,
-): HourlyUsage[] {
-  const ranked: { hour: HourlyUsage; value: number }[] = [];
+): T[] {
+  const ranked: { hour: T; value: number }[] = [];
   for (const hour of hours) {
     const value = valueOf(hour);
     if (value !== undefined) ranked.push({ hour, value });

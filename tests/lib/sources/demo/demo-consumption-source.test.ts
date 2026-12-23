@@ -82,6 +82,22 @@ describe("createDemoConsumptionSource", () => {
     expect(secondCall).toEqual(firstCall);
   });
 
+  it("does not use the same every day, so there is something to compare", async () => {
+    // Arrange: the same weekday three weeks in a row.
+    const source = createDemoConsumptionSource();
+    const totalOf = async (weeksBack: number) => {
+      const day = dayRange(normalDay.start, -7 * weeksBack);
+      const points = await source.getConsumption(day, "demo");
+      return points.reduce((total, point) => total + point.quantity, 0);
+    };
+
+    // Act
+    const totals = [await totalOf(0), await totalOf(1), await totalOf(2)];
+
+    // Assert
+    expect(new Set(totals).size).toBe(3);
+  });
+
   it("returns an empty list for an unknown meter", async () => {
     // Arrange
     const source = createDemoConsumptionSource();

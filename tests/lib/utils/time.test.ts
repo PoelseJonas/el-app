@@ -8,6 +8,9 @@ import {
   localHour,
   startOfHour,
   startOfMonth,
+  monthRange,
+  weekNumber,
+  weekRange,
   instantsAt,
 } from "@/lib/utils/time";
 
@@ -315,5 +318,88 @@ describe("startOfMonth", () => {
 
     // Assert
     expect(start.toISOString()).toBe(expected);
+  });
+});
+
+describe("weekRange", () => {
+  it.each([
+    ["a Monday", "2026-12-21T12:00:00Z"],
+    // 22:30 UTC on Sunday 27 December is still Sunday in Denmark.
+    ["a Sunday evening", "2026-12-27T22:30:00Z"],
+  ])("goes from Monday to Sunday for %s", (_name, instant) => {
+    // Arrange
+    const date = new Date(instant);
+
+    // Act
+    const week = weekRange(date);
+
+    // Assert
+    expect(week).toEqual({
+      start: new Date("2026-12-20T23:00:00Z"),
+      end: new Date("2026-12-27T23:00:00Z"),
+    });
+  });
+
+  it("is an hour longer the week summer time ends", () => {
+    // Arrange: the clocks go back on Sunday 25 October.
+    const afterwards = new Date("2026-10-28T12:00:00Z");
+
+    // Act
+    const week = weekRange(afterwards, -1);
+
+    // Assert
+    expect(hourStartsIn(week)).toHaveLength(7 * 24 + 1);
+  });
+});
+
+describe("monthRange", () => {
+  it("is the Danish calendar month", () => {
+    // Arrange: starts in summer time (UTC+2) and ends in winter time (UTC+1).
+    const date = new Date("2026-10-15T12:00:00Z");
+
+    // Act
+    const month = monthRange(date);
+
+    // Assert
+    expect(month).toEqual({
+      start: new Date("2026-09-30T22:00:00Z"),
+      end: new Date("2026-10-31T23:00:00Z"),
+    });
+  });
+
+  it("goes back past new year", () => {
+    // Arrange
+    const january = new Date("2026-01-31T12:00:00Z");
+
+    // Act
+    const month = monthRange(january, -12);
+
+    // Assert
+    expect(month).toEqual({
+      start: new Date("2024-12-31T23:00:00Z"),
+      end: new Date("2025-01-31T23:00:00Z"),
+    });
+  });
+});
+
+describe("weekNumber", () => {
+  it.each([
+    ["2026-12-21T12:00:00Z", 52],
+    // 2026 starts on a Thursday, so it has 53 weeks, and week 53 reaches into January.
+    ["2027-01-03T12:00:00Z", 53],
+    ["2027-01-04T12:00:00Z", 1],
+    // Monday 29 December 2025 belongs to the week with 2026's first Thursday.
+    ["2025-12-29T12:00:00Z", 1],
+    // 23:30 UTC on Sunday is Monday in Denmark.
+    ["2026-12-20T23:30:00Z", 52],
+  ])("is right for %s", (instant, expected) => {
+    // Arrange
+    const date = new Date(instant);
+
+    // Act
+    const week = weekNumber(date);
+
+    // Assert
+    expect(week).toBe(expected);
   });
 });

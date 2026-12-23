@@ -61,6 +61,16 @@ export function SegmentedControl({
   );
 }
 
+/** The look of one choice, also for controls that switch a view without a form. */
+export function segmentClassName(selected: boolean): string {
+  return cn(
+    // As wide as its text needs, so a long name is not covered by the next one.
+    // min-h-11 (2.75rem) is the touch target size from docs/design.md (Fitts' law).
+    "min-h-11 flex-auto rounded-lg px-2 text-subheadline whitespace-nowrap text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
+    selected && "bg-background font-medium text-foreground shadow-sm",
+  );
+}
+
 interface SegmentProps {
   name: string;
   option: SegmentedControlOption;
@@ -76,12 +86,7 @@ function Segment({ name, option, selected }: SegmentProps) {
       value={option.value}
       disabled={option.disabled}
       aria-pressed={selected}
-      className={cn(
-        // As wide as its text needs, so a long name is not covered by the next one.
-        // min-h-11 (2.75rem) is the touch target size from docs/design.md (Fitts' law).
-        "min-h-11 flex-auto rounded-lg px-2 text-subheadline whitespace-nowrap text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
-        selected && "bg-background font-medium text-foreground shadow-sm",
-      )}
+      className={segmentClassName(selected)}
     >
       {option.label}
     </button>
