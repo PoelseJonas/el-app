@@ -44,8 +44,8 @@ export interface OwnUsage {
 // #region Public API
 
 const HOURS_PER_STEP = 3;
-const DAY_COUNT = 7;
-const WEEK_COUNT = 8;
+export const DAY_COUNT = 7;
+export const WEEK_COUNT = 8;
 export const MONTH_COUNT = 12;
 
 /** "Normal" is the mean of the 4 weeks before. With fewer than 2 of them it is only a guess. */
@@ -100,7 +100,7 @@ export function ownUsage(
 // #region Steps
 
 /** The period `offset` periods from the current one: -1 is yesterday, last week or last month. */
-type RangeAt = (offset: number) => DateRange;
+export type RangeAt = (offset: number) => DateRange;
 
 type Sum = Pick<UsageStep, "consumptionKwh" | "costDkk">;
 type SumOf = (hourStarts: Date[]) => Sum;
@@ -198,15 +198,16 @@ function splitByClock(day: DateRange): Date[][] {
 
 // #region Helpers
 
-function newestOffset(
+/** The newest period before the current one that `isUsable`, back to `firstHour`. */
+export function newestOffset(
   rangeAt: RangeAt,
-  isComplete: (range: DateRange) => boolean,
+  isUsable: (range: DateRange) => boolean,
   firstHour: Date | undefined,
 ): number | undefined {
   if (!firstHour) return undefined;
 
-  for (let offset = -1; rangeAt(offset).start >= firstHour; offset--) {
-    if (isComplete(rangeAt(offset))) return offset;
+  for (let offset = -1; rangeAt(offset).end > firstHour; offset--) {
+    if (isUsable(rangeAt(offset))) return offset;
   }
   return undefined;
 }
