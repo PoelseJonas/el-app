@@ -3,9 +3,11 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import type { AxisLabel } from "@/components/charts/staircase-chart";
+import { usePeriodNames } from "@/components/features/consumption/use-period-names";
+import { dkkDecimals } from "@/components/features/consumption/decimals";
 import type { OwnUsage, UsageStep } from "@/lib/calc/own-usage";
 import { staircases, type Staircase } from "@/lib/calc/staircase";
-import { dayRange, localHour, weekNumber, weekRange } from "@/lib/utils/time";
+import { localHour } from "@/lib/utils/time";
 
 // #region Types
 
@@ -30,7 +32,8 @@ export interface Comparison {
 
 export interface UsageView extends Staircase {
   key: keyof OwnUsage;
-  tab: string;
+  /** The name of the tab. */
+  label: string;
   /** Empty when no such period is complete. */
   steps: PeriodTexts[];
   /** Shown before a step is chosen. Left out when the newest step is shown then. */
@@ -55,7 +58,7 @@ export function useOwnUsageViews(usage: OwnUsage, now: Date): UsageView[] {
     axisLabels: AxisLabel[],
   ): UsageView => ({
     key,
-    tab: t(`tabs.${key}`),
+    label: t(`tabs.${key}`),
     steps: usage[key].map((step) => toTexts(step, stairs[key].hasNormal)),
     axisLabels,
     ...stairs[key],
@@ -88,22 +91,10 @@ function useStepTexts(now: Date) {
   const format = useFormatter();
   const numbers = useNumberTexts();
 
-  const isYesterday = (step: UsageStep) =>
-    isSameTime(step.start, dayRange(now, -1).start);
-  const yearOf = (date: Date) => format.dateTime(date, { year: "numeric" });
-  const isThisYear = (step: UsageStep) => yearOf(step.start) === yearOf(now);
-  const longDay = (step: UsageStep) =>
-    capitalize(
-      format.dateTime(step.start, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        // Data can be old, for example from a CSV file.
-        year: isThisYear(step) ? undefined : "numeric",
-      }),
-    );
-  const dayTitle = (step: UsageStep) =>
-    isYesterday(step) ? t("title.yesterday") : longDay(step);
+  const names = usePeriodNames(now);
+
+  const dayTitle = ({ start }: UsageStep) =>
+    names.isYesterday(start) ? t("title.yesterday") : names.longDay(start);
 
   /** `lineLabel` gets the normal amount with its unit. */
   const periodTexts = (
@@ -146,15 +137,9 @@ function useStepTexts(now: Date) {
       const from = localHour(step.start);
       // Midnight at the end of the day is written 24, not 0.
       const to = localHour(step.end) || 24;
-      const title = isSameTime(
-        dayRange(step.start).start,
-        dayRange(now, -1).start,
-      )
-        ? t("title.yesterdayHours", { from, to })
-        : t("title.dayHours", { day: longDay(step), from, to });
       return periodTexts(
         step,
-        title,
+        names.hours(step.start, from, to),
         2,
         normalIf(hasNormal),
         (amount) => t("line.normalHours", { amount }),
@@ -172,19 +157,17 @@ function useStepTexts(now: Date) {
           amount,
         }),
       ),
-    week: (step: UsageStep, hasNormal: boolean) => {
-      const week = weekNumber(step.start);
-      const isLastWeek = isSameTime(step.start, weekRange(now, -1).start);
-      const title = isLastWeek
-        ? t("title.lastWeek", { week })
-        : t("title.week", { week });
-      return periodTexts(step, title, 1, normalIf(hasNormal), (amount) =>
-        t("line.week", { amount }),
-      );
-    },
+    week: (step: UsageStep, hasNormal: boolean) =>
+      periodTexts(
+        step,
+        names.week(step.start),
+        1,
+        normalIf(hasNormal),
+        (amount) => t("line.week", { amount }),
+      ),
     month: (step: UsageStep, hasNormal: boolean) => {
       // The months reach into last year, and the year before that is not "last year".
-      const isRecent = isThisYear(step);
+      const isRecent = names.isThisYear(step.start);
       const month = format.dateTime(
         step.start,
         isRecent ? { month: "long" } : { month: "long", year: "numeric" },
@@ -209,24 +192,15 @@ function useStepTexts(now: Date) {
       { text: t("axis.afternoon"), stepCount: 2 },
       { text: t("axis.evening"), stepCount: 2 },
     ],
-    dayOnAxis: (step: UsageStep) =>
-      isYesterday(step)
-        ? t("axis.yesterday")
-        : capitalize(
-            withoutDot(format.dateTime(step.start, { weekday: "short" })),
-          ),
-    weekOnAxis: (step: UsageStep) => String(weekNumber(step.start)),
-    monthOnAxis: (step: UsageStep) =>
-      withoutDot(format.dateTime(step.start, { month: "short" })),
+    dayOnAxis: (step: UsageStep) => names.dayOnAxis(step.start),
+    weekOnAxis: (step: UsageStep) => names.weekOnAxis(step.start),
+    monthOnAxis: (step: UsageStep) => names.monthOnAxis(step.start),
   };
 }
 
 // #endregion
 
 // #region Numbers
-
-/** Up to this amount, the øre are shown. */
-const MAX_DKK_WITH_DECIMALS = 100;
 
 function useNumberTexts() {
   const t = useTranslations("ownUsage.comparison");
@@ -251,8 +225,7 @@ function useNumberTexts() {
   };
 
   return {
-    dkk: (value: number) =>
-      number(value, Math.abs(value) < MAX_DKK_WITH_DECIMALS ? 2 : 0),
+    dkk: (value: number) => number(value, dkkDecimals(value)),
     kwhNumber: number,
     kwh,
 
@@ -290,23 +263,6 @@ function useNumberTexts() {
 function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   return Math.round(value * factor) / factor;
-}
-
-// #endregion
-
-// #region Helpers
-
-function isSameTime(a: Date, b: Date): boolean {
-  return a.getTime() === b.getTime();
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** "nov." → "nov": twelve of them only just fit on a phone. */
-function withoutDot(text: string): string {
-  return text.replace(/\.$/, "");
 }
 
 // #endregion

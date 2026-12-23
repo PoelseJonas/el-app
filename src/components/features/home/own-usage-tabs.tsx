@@ -5,13 +5,14 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StaircaseChart } from "@/components/charts/staircase-chart";
 import { Button } from "@/components/ui/button";
-import { segmentClassName } from "@/components/ui/segmented-control";
+import { ViewSwitch } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils/cn";
 import type { PeriodTexts, UsageView } from "./use-own-usage-views";
 
 // #region Components
 
 export function OwnUsageTabs({ views }: { views: UsageView[] }) {
+  const t = useTranslations("ownUsage");
   const [viewKey, setViewKey] = useState<UsageView["key"]>("days");
   const [chosenStep, setChosenStep] = useState<number>();
   const view = views.find(({ key }) => key === viewKey) ?? views[0];
@@ -23,40 +24,15 @@ export function OwnUsageTabs({ views }: { views: UsageView[] }) {
 
   return (
     <section>
-      <Tabs views={views} shown={view.key} onShow={showView} />
+      <ViewSwitch
+        label={t("periods")}
+        options={views}
+        selected={view.key}
+        onSelect={showView}
+        className="mb-4"
+      />
       <View view={view} chosenStep={chosenStep} onChoose={setChosenStep} />
     </section>
-  );
-}
-
-function Tabs({
-  views,
-  shown,
-  onShow,
-}: {
-  views: UsageView[];
-  shown: UsageView["key"];
-  onShow: (key: UsageView["key"]) => void;
-}) {
-  const t = useTranslations("ownUsage");
-  return (
-    <div
-      role="group"
-      aria-label={t("periods")}
-      className="mb-4 grid grid-cols-4 gap-1 rounded-xl bg-muted p-1"
-    >
-      {views.map(({ key, tab }) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={key === shown}
-          onClick={() => onShow(key)}
-          className={segmentClassName(key === shown)}
-        >
-          {tab}
-        </button>
-      ))}
-    </div>
   );
 }
 

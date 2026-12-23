@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// The demo numbers change from day to day, so the tests look at the newest day, whatever it is,
-// and not at an exact number. It is chosen explicitly, because a computer with an
+// The demo numbers change from day to day, so the tests do not look for an exact number. It is chosen explicitly, because a computer with an
 // Eloverblik token in .env.local would otherwise show a real person's consumption.
 test.beforeEach(async ({ context, baseURL }) => {
   await context.addCookies([
@@ -20,30 +19,29 @@ test("says that the numbers are sample data", async ({ page }) => {
   await expect(banner).toContainText("Du ser eksempeldata");
 });
 
-test("shows consumption for 7 days", async ({ page }) => {
-  // Arrange: header row + 7 days.
-  const expectedRows = 8;
-
-  // Act
-  await page.goto("/usage");
-
-  // Assert
-  const table = page.getByRole("table", { name: "Forbrug pr. dag (kWh)" });
-  await expect(table.getByRole("row")).toHaveCount(expectedRows);
-});
-
-test("shows a day's hours when the day is pressed", async ({ page }) => {
+test("shows one hour when it is touched, and the whole day again", async ({
+  page,
+}) => {
   // Arrange
   await page.goto("/usage");
-  const newestDay = page.getByRole("main").getByRole("button").first();
+  await page.getByRole("button", { name: "Timer", exact: true }).click();
+  await page.getByRole("button", { name: "kWh", exact: true }).click();
+  const chart = page.getByRole("slider", { name: "Dit forbrug" });
+  const wholeDay = await chart.getAttribute("aria-valuetext");
 
-  // Act
-  await newestDay.click();
+  // Act: the empty space over the first bar, which is much thinner than a finger.
+  const box = (await chart.boundingBox())!;
+  await page.mouse.click(box.x + 2, box.y + 2);
 
   // Assert
-  await expect(newestDay).toHaveAttribute("aria-expanded", "true");
-  const hours = page.getByRole("table", { name: /^Forbrug pr\. time/ });
-  await expect(
-    hours.getByRole("row").filter({ hasText: "kl. 18-19" }),
-  ).toContainText(/\d,\d\d kWh/);
+  await expect(chart).toHaveAttribute(
+    "aria-valuetext",
+    /kl\. 0 til 1, \d,\d\d kWh/,
+  );
+
+  // Act
+  await page.getByRole("button", { name: "Vis hele dagen" }).click();
+
+  // Assert
+  await expect(chart).toHaveAttribute("aria-valuetext", wholeDay!);
 });

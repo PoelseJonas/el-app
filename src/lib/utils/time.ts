@@ -73,16 +73,6 @@ export function weekNumber(instant: Date, timeZone = DANISH_TIME_ZONE): number {
   return 1 + Math.floor((thursday.getTime() - newYear) / (7 * MS_PER_DAY));
 }
 
-/**
- * The `count` most recent whole Danish calendar days, oldest first. The last one is yesterday,
- * because today is not over yet.
- */
-export function lastFullDays(now: Date, count: number): DateRange[] {
-  return Array.from({ length: count }, (_, index) =>
-    dayRange(now, index - count),
-  );
-}
-
 /** Local midnight on the 1st of the calendar month containing `instant`. */
 export function startOfMonth(instant: Date, timeZone = DANISH_TIME_ZONE): Date {
   const { year, month } = localDate(instant, timeZone);

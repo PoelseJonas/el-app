@@ -4,7 +4,6 @@ import {
   compareByStart,
   dayRange,
   hourStartsIn,
-  lastFullDays,
   localHour,
   startOfHour,
   startOfMonth,
@@ -102,46 +101,6 @@ describe("dayRange (Europe/Copenhagen)", () => {
     // Assert
     expect(tomorrow.start.toISOString()).toBe("2026-10-31T23:00:00.000Z");
     expect(hoursIn(tomorrow)).toBe(24);
-  });
-});
-
-describe("lastFullDays", () => {
-  it("ends with yesterday, oldest day first", () => {
-    // Arrange
-    const now = new Date("2026-10-20T12:00:00Z");
-
-    // Act
-    const days = lastFullDays(now, 7);
-
-    // Assert: 13-19 October, all in Danish summer time (UTC+2).
-    expect(days).toHaveLength(7);
-    expect(days[0].start.toISOString()).toBe("2026-10-12T22:00:00.000Z");
-    expect(days[6].end.toISOString()).toBe("2026-10-19T22:00:00.000Z");
-  });
-
-  it("uses the Danish date just after Danish midnight", () => {
-    // Arrange: 22:30 UTC on 19.10 is 00:30 on 20.10 in Denmark, so 19.10 is a full day.
-    const halfPastMidnight = new Date("2026-10-19T22:30:00Z");
-
-    // Act
-    const [yesterday] = lastFullDays(halfPastMidnight, 1);
-
-    // Assert
-    expect(yesterday.end.toISOString()).toBe("2026-10-19T22:00:00.000Z");
-  });
-
-  it("has no gaps between days across a clock change", () => {
-    // Arrange: 25.10.2026 has 25 hours.
-    const now = new Date("2026-10-28T12:00:00Z");
-
-    // Act
-    const days = lastFullDays(now, 7);
-
-    // Assert
-    expect(days.map(hoursIn)).toEqual([24, 24, 24, 24, 25, 24, 24]);
-    expect(days.slice(1).map((day) => day.start)).toEqual(
-      days.slice(0, -1).map((day) => day.end),
-    );
   });
 });
 

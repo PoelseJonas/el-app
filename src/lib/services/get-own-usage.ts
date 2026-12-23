@@ -5,15 +5,9 @@ import { consumptionByDay } from "@/lib/calc/consumption";
 import { hourlyUsage } from "@/lib/calc/hourly-usage";
 import { MONTH_COUNT, ownUsage, type OwnUsage } from "@/lib/calc/own-usage";
 import type { ConsumptionSource, PriceSource } from "@/lib/domain/sources";
-import type {
-  ConsumptionPoint,
-  DateRange,
-  MeteringPoint,
-  PriceArea,
-  PricePoint,
-} from "@/lib/domain/types";
+import type { DateRange, MeteringPoint, PriceArea } from "@/lib/domain/types";
 import { dayRange, monthRange } from "@/lib/utils/time";
-import { getElectricityMeters } from "./get-consumption-week";
+import { getElectricityMeters } from "./electricity-meters";
 import { loadUsage, type LoadedUsage } from "./load-usage";
 
 // #region Types
@@ -82,8 +76,11 @@ async function loadOwnUsage(
 
   const [shownPoints, olderPoints, prices] = await Promise.all([
     source.getConsumption(shown, meter.id),
-    olderConsumption(source, yearBefore, meter.id),
-    pricesOrNone(priceSource, shown, meter.priceArea ?? area),
+    // Only used to compare months, and the customer may not have had the meter then. If the token
+    // has expired, the call for the shown months says so.
+    emptyOnError(source.getConsumption(yearBefore, meter.id)),
+    // Without prices the kWh are still right, so they are shown without DKK.
+    emptyOnError(priceSource.getPrices(shown, meter.priceArea ?? area)),
   ]);
   const days = consumptionByDay(
     [...olderPoints, ...shownPoints],
@@ -103,36 +100,16 @@ function monthsBefore(now: Date, shown: DateRange): DateRange {
   };
 }
 
-/**
- * Only used to compare months, and the customer may not have had the meter then. So an error only
- * costs that comparison. If the token has expired, the call for the shown months says so.
- */
-async function olderConsumption(
-  source: ConsumptionSource,
-  range: DateRange,
-  meteringPointId: string,
-): Promise<ConsumptionPoint[]> {
+/** For what the page can do without. */
+export async function emptyOnError<T>(loading: Promise<T[]>): Promise<T[]> {
   try {
-    return await source.getConsumption(range, meteringPointId);
+    return await loading;
   } catch {
     return [];
   }
 }
 
-/** Without prices the kWh are still right, so they are shown without DKK. */
-async function pricesOrNone(
-  source: PriceSource,
-  range: DateRange,
-  area: PriceArea,
-): Promise<PricePoint[]> {
-  try {
-    return await source.getPrices(range, area);
-  } catch {
-    return [];
-  }
-}
-
-function daysIn(range: DateRange): DateRange[] {
+export function daysIn(range: DateRange): DateRange[] {
   const days: DateRange[] = [];
   for (
     let day = dayRange(range.start);

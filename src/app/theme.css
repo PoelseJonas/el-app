@@ -19,6 +19,11 @@
   --text-figure--font-weight: 700;
   --text-figure--letter-spacing: -0.045em;
 
+  --text-figure-small: 3.25rem;
+  --text-figure-small--line-height: 1.154;
+  --text-figure-small--font-weight: 700;
+  --text-figure-small--letter-spacing: -0.035em;
+
   --text-large-title: 2.125rem;
   --text-large-title--line-height: 1.206;
   --text-large-title--font-weight: 700;

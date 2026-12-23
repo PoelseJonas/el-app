@@ -86,23 +86,25 @@
   "usage": {
     "title": "Forbrug",
     "severalMeters": "Viser kun forbrug fra én af dine {count} elmålere.",
-    "totalLabel": "I alt i perioden",
-    "perDay": "Forbrug pr. dag (kWh)",
-    "perHour": "Forbrug pr. time (kWh), {day}",
-    "perHourShort": "kWh pr. time",
-    "dayHeading": "Dag",
-    "hourHeading": "Time",
-    "consumptionHeading": "Forbrug",
-    "hoursPerDay": "Timer for hver dag",
     "missing": "Mangler",
-    "missingHours": "{count, plural, one {Mangler # time} other {Mangler # timer}}",
-    "missingHoursTotal": "{count, plural, one {# time mangler og er ikke talt med.} other {# timer mangler og er ikke talt med.}}",
-    "incompleteNote": "Svagere søjler er dage, hvor der mangler timer.",
-    "dayNoData": "Der er ingen data for denne dag endnu.",
+    "unitSwitch": "Vis søjlerne i",
+    "units": {
+      "consumption": "kWh",
+      "cost": "kr.",
+      "co2": "CO2"
+    },
+    "twoAmounts": "{first} og {second}",
+    "showWholeDay": "Vis hele dagen",
+    "spotPriceOnly": "Kr. er kun spotpris, uden afgifter, nettarif og moms.",
+    "notes": {
+      "missingHours": "{count, plural, one {Mangler # time.} other {Mangler # timer.}}",
+      "missingPrice": "{count, plural, one {Pris mangler for # time.} other {Pris mangler for # timer.}}",
+      "missingCo2": "{count, plural, one {CO2 mangler for # time.} other {CO2 mangler for # timer.}}",
+      "forecastCo2": "{count, plural, one {CO2 er en prognose for # time.} other {CO2 er en prognose for # timer.}}"
+    },
     "delayNote": "Forbrug kommer 1-2 dage forsinket.",
     "empty": {
-      "title": "Intet forbrug endnu",
-      "text": "Der er ingen data for de sidste 7 dage. Forbrug kommer 1-2 dage forsinket."
+      "title": "Intet forbrug endnu"
     },
     "error": {
       "title": "Dit forbrug kunne ikke hentes",
@@ -177,7 +179,9 @@
     "gramCo2PerKwh": "g CO2/kWh",
     "kwh": "{value} kWh",
     "dkk": "kr.",
-    "kwhUnit": "kWh"
+    "kwhUnit": "kWh",
+    "gramCo2": "g CO2",
+    "kgCo2": "kg CO2"
   },
   "errors": {
     "sourceUnavailable": "Priser og CO2 kunne ikke hentes lige nu.",
