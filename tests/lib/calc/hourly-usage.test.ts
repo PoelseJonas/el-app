@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { consumptionByDay, type ConsumptionDay } from "@/lib/calc/consumption";
-import { hourlyUsage } from "@/lib/calc/hourly-usage";
+import { hourlyUsage, usageByDay, usageByMonth } from "@/lib/calc/hourly-usage";
 import type {
   Co2Point,
   ConsumptionPoint,
   DateRange,
+  HourlyUsage,
   PricePoint,
 } from "@/lib/domain/types";
 import { dayRange, hourStartsIn } from "@/lib/utils/time";
@@ -48,6 +49,17 @@ function dayUsing(day: DateRange, quantity: number): ConsumptionDay {
 /** Prices that tell the hours apart: 0 DKK/kWh in the day's first hour, 1 in the next ... */
 const risingPrices = (day: DateRange) =>
   hourStartsIn(day).map((start, index) => price(start, index));
+
+/** Every hour of the day uses 2 kWh at 0.5 DKK/kWh and 100 g/kWh: 1 DKK and 200 g an hour. */
+const completeHours = (day: DateRange): HourlyUsage[] =>
+  hourStartsIn(day).map((start) => ({
+    start,
+    consumptionKwh: 2,
+    priceDkkPerKwh: 0.5,
+    costDkk: 1,
+    co2GramPerKwh: 100,
+    co2Gram: 200,
+  }));
 
 const minutesAfter = (start: Date, minutes: number) =>
   new Date(start.getTime() + minutes * 60_000);
@@ -188,5 +200,139 @@ describe("hourlyUsage", () => {
     expect(hours).toHaveLength(25);
     expect(hours[2].costDkk).toBe(1);
     expect(hours[3].costDkk).toBe(3);
+  });
+});
+
+describe("usageByDay", () => {
+  it.each([
+    { name: "a normal day", day: normalDay, hourCount: 24 },
+    {
+      name: "the day summer time starts",
+      day: summerTimeStarts,
+      hourCount: 23,
+    },
+    { name: "the day summer time ends", day: summerTimeEnds, hourCount: 25 },
+  ])("sums the $hourCount hours of $name", ({ day, hourCount }) => {
+    // Arrange
+    const hours = completeHours(day);
+
+    // Act
+    const sums = usageByDay(hours);
+
+    // Assert
+    expect(sums).toEqual([
+      {
+        start: day.start,
+        consumptionKwh: 2 * hourCount,
+        costDkk: hourCount,
+        co2Gram: 200 * hourCount,
+        hoursWithoutConsumption: 0,
+        hoursWithoutCost: 0,
+        hoursWithoutCo2: 0,
+      },
+    ]);
+  });
+
+  it("puts each hour on its Danish day, in time order", () => {
+    // Arrange: the days meet at 23:00 UTC, which is midnight in Denmark.
+    const nextDay = dayRange(normalDay.start, 1);
+    const hours = [...completeHours(nextDay), ...completeHours(normalDay)];
+
+    // Act
+    const sums = usageByDay(hours);
+
+    // Assert
+    expect(sums.map((sum) => sum.start)).toEqual([
+      normalDay.start,
+      nextDay.start,
+    ]);
+    expect(sums.map((sum) => sum.costDkk)).toEqual([24, 24]);
+  });
+
+  it("subtracts hours with a negative cost", () => {
+    // Arrange
+    const [first, second] = completeHours(normalDay);
+    const hours = [first, { ...second, priceDkkPerKwh: -2, costDkk: -4 }];
+
+    // Act
+    const [day] = usageByDay(hours);
+
+    // Assert
+    expect(day.costDkk).toBe(-3);
+  });
+
+  it("counts what is missing for each sum on its own", () => {
+    // Arrange: one complete hour, one with only consumption, one with only price and CO2.
+    const [complete, second, third] = completeHours(normalDay);
+    const onlyConsumption = { start: second.start, consumptionKwh: 2 };
+    const onlyPriceAndCo2 = {
+      start: third.start,
+      priceDkkPerKwh: 0.5,
+      co2GramPerKwh: 100,
+    };
+
+    // Act
+    const [day] = usageByDay([complete, onlyConsumption, onlyPriceAndCo2]);
+
+    // Assert
+    expect(day).toEqual({
+      start: normalDay.start,
+      consumptionKwh: 4,
+      costDkk: 1,
+      co2Gram: 200,
+      hoursWithoutConsumption: 1,
+      hoursWithoutCost: 2,
+      hoursWithoutCo2: 2,
+    });
+  });
+
+  it("has no sums, rather than 0, for a day where everything is missing", () => {
+    // Arrange
+    const hours = hourStartsIn(normalDay).map((start) => ({ start }));
+
+    // Act
+    const [day] = usageByDay(hours);
+
+    // Assert
+    expect(day.consumptionKwh).toBeUndefined();
+    expect(day.costDkk).toBeUndefined();
+    expect(day.co2Gram).toBeUndefined();
+    expect(day.hoursWithoutCost).toBe(24);
+  });
+});
+
+describe("usageByMonth", () => {
+  it("splits the hours at Danish midnight between two months", () => {
+    // Arrange
+    const lastOfOctober = dayRange(new Date("2026-10-31T12:00:00Z"));
+    const firstOfNovember = dayRange(new Date("2026-11-01T12:00:00Z"));
+    const hours = [
+      ...completeHours(lastOfOctober),
+      ...completeHours(firstOfNovember),
+    ];
+
+    // Act
+    const months = usageByMonth(hours);
+
+    // Assert: 1 October is in summer time (UTC+2), 1 November in winter time (UTC+1).
+    expect(months.map((month) => month.start)).toEqual([
+      new Date("2026-09-30T22:00:00Z"),
+      new Date("2026-10-31T23:00:00Z"),
+    ]);
+    expect(months.map((month) => month.costDkk)).toEqual([24, 24]);
+  });
+
+  it("adds the days of a month and their missing hours", () => {
+    // Arrange
+    const missingHours = hourStartsIn(normalDay).map((start) => ({ start }));
+    const hours = [...completeHours(summerTimeEnds), ...missingHours];
+
+    // Act
+    const months = usageByMonth(hours);
+
+    // Assert
+    expect(months).toHaveLength(1);
+    expect(months[0].consumptionKwh).toBe(50);
+    expect(months[0].hoursWithoutConsumption).toBe(24);
   });
 });

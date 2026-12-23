@@ -2,9 +2,35 @@
 // A value that is not known is left out and counted, never 0: a missing price counted as 0
 // would make the electricity look cheaper than it was.
 
-import type { ConsumptionDay, ConsumptionHour } from "@/lib/calc/consumption";
+import {
+  sumKnown,
+  type ConsumptionDay,
+  type ConsumptionHour,
+} from "@/lib/calc/consumption";
 import { averageCo2ByHour, averagePricesByHour } from "@/lib/calc/hourly";
 import type { Co2Point, HourlyUsage, PricePoint } from "@/lib/domain/types";
+import { compareByStart, dayRange, startOfMonth } from "@/lib/utils/time";
+
+// #region Types
+
+/**
+ * Sums for a Danish day or month. Each sum covers the hours where its own value is known and is
+ * left out when there are none, so the sums can cover different hours: see the counts.
+ */
+export interface UsageSum {
+  /** Danish midnight at the start of the day or month. */
+  start: Date;
+  consumptionKwh?: number;
+  costDkk?: number;
+  co2Gram?: number;
+  hoursWithoutConsumption: number;
+  /** Hours left out of `costDkk`, because the consumption or the price is missing. */
+  hoursWithoutCost: number;
+  /** Hours left out of `co2Gram`, because the consumption or the CO2 value is missing. */
+  hoursWithoutCo2: number;
+}
+
+// #endregion
 
 // #region Public API
 
@@ -31,6 +57,19 @@ export function hourlyUsage(
   );
 }
 
+/** Consumption (kWh), cost (DKK) and CO2 (g) per Danish day, in time order. */
+export function usageByDay(hours: HourlyUsage[]): UsageSum[] {
+  return sumByPeriod(hours, (hour) => dayRange(hour.start).start);
+}
+
+/**
+ * Consumption (kWh), cost (DKK) and CO2 (g) per Danish month, in time order. Only `hours` are
+ * counted, so a month they do not cover fully is a sum so far, without being marked as such.
+ */
+export function usageByMonth(hours: HourlyUsage[]): UsageSum[] {
+  return sumByPeriod(hours, (hour) => startOfMonth(hour.start));
+}
+
 // #endregion
 
 // #region Helpers
@@ -53,6 +92,39 @@ function toHourlyUsage(
     co2GramPerKwh,
     co2Gram: multiplyKnown(consumptionKwh, co2GramPerKwh),
   };
+}
+
+function sumByPeriod(
+  hours: HourlyUsage[],
+  periodStart: (hour: HourlyUsage) => Date,
+): UsageSum[] {
+  // A Map keeps insertion order, so sorting the hours first gives sorted periods.
+  const hoursByPeriod = Map.groupBy(hours.toSorted(compareByStart), (hour) =>
+    periodStart(hour).getTime(),
+  );
+  return [...hoursByPeriod].map(([start, hoursInPeriod]) =>
+    toUsageSum(new Date(start), hoursInPeriod),
+  );
+}
+
+function toUsageSum(start: Date, hours: HourlyUsage[]): UsageSum {
+  const consumption = hours.map((hour) => hour.consumptionKwh);
+  const costs = hours.map((hour) => hour.costDkk);
+  const co2 = hours.map((hour) => hour.co2Gram);
+
+  return {
+    start,
+    consumptionKwh: sumKnown(consumption),
+    costDkk: sumKnown(costs),
+    co2Gram: sumKnown(co2),
+    hoursWithoutConsumption: countMissing(consumption),
+    hoursWithoutCost: countMissing(costs),
+    hoursWithoutCo2: countMissing(co2),
+  };
+}
+
+function countMissing(values: (number | undefined)[]): number {
+  return values.filter((value) => value === undefined).length;
 }
 
 /** The product, or undefined when one of the values is not known. */
