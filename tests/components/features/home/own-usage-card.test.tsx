@@ -98,6 +98,19 @@ describe("OwnUsageCard", () => {
     );
   });
 
+  it("says which year it is when the newest day is from last year", () => {
+    // Arrange: an old CSV file.
+    const usage = ownUsageWith({ newestDayOffset: -367 });
+
+    // Act
+    renderCard(usage);
+
+    // Assert
+    expect(
+      screen.getByRole("heading", { name: "Søndag den 21. december 2025" }),
+    ).toBeInTheDocument();
+  });
+
   it("names the day when the newest complete day is not yesterday", () => {
     // Arrange
     const usage = ownUsageWith({ newestDayOffset: -2 });

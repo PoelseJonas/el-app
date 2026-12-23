@@ -90,17 +90,20 @@ function useStepTexts(now: Date) {
 
   const isYesterday = (step: UsageStep) =>
     isSameTime(step.start, dayRange(now, -1).start);
+  const yearOf = (date: Date) => format.dateTime(date, { year: "numeric" });
+  const isThisYear = (step: UsageStep) => yearOf(step.start) === yearOf(now);
   const longDay = (step: UsageStep) =>
     capitalize(
       format.dateTime(step.start, {
         weekday: "long",
         day: "numeric",
         month: "long",
+        // Data can be old, for example from a CSV file.
+        year: isThisYear(step) ? undefined : "numeric",
       }),
     );
   const dayTitle = (step: UsageStep) =>
     isYesterday(step) ? t("title.yesterday") : longDay(step);
-  const yearOf = (date: Date) => format.dateTime(date, { year: "numeric" });
 
   /** `lineLabel` gets the normal amount with its unit. */
   const periodTexts = (
@@ -181,19 +184,19 @@ function useStepTexts(now: Date) {
     },
     month: (step: UsageStep, hasNormal: boolean) => {
       // The months reach into last year, and the year before that is not "last year".
-      const isThisYear = yearOf(step.start) === yearOf(now);
+      const isRecent = isThisYear(step);
       const month = format.dateTime(
         step.start,
-        isThisYear ? { month: "long" } : { month: "long", year: "numeric" },
+        isRecent ? { month: "long" } : { month: "long", year: "numeric" },
       );
-      const reference = isThisYear ? "LastYear" : "YearBefore";
+      const reference = isRecent ? "LastYear" : "YearBefore";
       return periodTexts(
         step,
         t("title.month", { month }),
         0,
         hasNormal ? reference : undefined,
         (amount) =>
-          isThisYear
+          isRecent
             ? t("line.lastYear", { amount })
             : t("line.yearBefore", { amount }),
       );
