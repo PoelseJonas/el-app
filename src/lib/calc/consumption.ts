@@ -46,8 +46,8 @@ export function consumptionByDay(
   return days.map((day) => toConsumptionDay(day, pointsByHour));
 }
 
-/** Sum in kWh of the values that exist, or undefined when there are none. */
-export function sumKwh(values: (number | undefined)[]): number | undefined {
+/** Sum of the values that exist, in their own unit, or undefined when there are none. */
+export function sumKnown(values: (number | undefined)[]): number | undefined {
   const measured = values.filter((value) => value !== undefined);
   if (measured.length === 0) return undefined;
   return measured.reduce((total, value) => total + value, 0);
@@ -79,7 +79,7 @@ function toConsumptionDay(
   return {
     start: day.start,
     hours,
-    totalKwh: sumKwh(hours.map((hour) => hour.consumptionKwh)),
+    totalKwh: sumKnown(hours.map((hour) => hour.consumptionKwh)),
     missingHourCount: hours.filter(isMissing).length,
   };
 }
@@ -106,7 +106,7 @@ function hourConsumption(
   points: ConsumptionPoint[],
 ): number | undefined {
   if (!coversHourOnce(hourStart, points)) return undefined;
-  return sumKwh(points.map((point) => point.quantity));
+  return sumKnown(points.map((point) => point.quantity));
 }
 
 /** True if each point starts where the one before ended, from the start of the hour to its end. */
