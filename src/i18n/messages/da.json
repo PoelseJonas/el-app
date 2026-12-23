@@ -24,6 +24,53 @@
     "noHoursLeft": "Der er ikke flere timer i dag.",
     "noData": "Der er ingen priser for i dag endnu. Prøv igen senere."
   },
+  "ownUsage": {
+    "periods": "Vis forbrug for",
+    "chart": "Dit forbrug",
+    "back": "Tilbage",
+    "notEnoughData": "Der er ikke data nok endnu.",
+    "tabs": {
+      "hours": "Timer",
+      "days": "Dage",
+      "weeks": "Uger",
+      "months": "Måneder"
+    },
+    "title": {
+      "yesterday": "Forbrug i går",
+      "yesterdayHours": "I går kl. {from} til {to}",
+      "dayHours": "{day} kl. {from} til {to}",
+      "lastWeek": "Sidste uge, uge {week}",
+      "week": "Uge {week}",
+      "month": "Forbrug i {month}"
+    },
+    "axis": {
+      "yesterday": "I går",
+      "night": "Nat",
+      "morning": "Morgen",
+      "afternoon": "Eftermiddag",
+      "evening": "Aften"
+    },
+    "line": {
+      "normal": "Normalt",
+      "normalHours": "Normalt: {amount}",
+      "weekday": "Normal {weekday}: {amount}",
+      "week": "Normal uge: {amount}",
+      "lastYear": "Sidste år: {amount}",
+      "yearBefore": "Året før: {amount}"
+    },
+    "comparison": {
+      "less": "{amount} mindre",
+      "more": "{amount} mere",
+      "amountWithShare": "{amount} ({share})",
+      "underOnePercent": "under 1 %",
+      "thanNormal": "end normalt",
+      "thanLastYear": "end sidste år",
+      "thanYearBefore": "end året før",
+      "sameAsNormal": "Som normalt",
+      "sameAsLastYear": "Som sidste år",
+      "sameAsYearBefore": "Som året før"
+    }
+  },
   "levels": {
     "price": {
       "low": "Billig",
@@ -128,7 +175,9 @@
   "units": {
     "dkkPerKwh": "kr./kWh",
     "gramCo2PerKwh": "g CO2/kWh",
-    "kwh": "{value} kWh"
+    "kwh": "{value} kWh",
+    "dkk": "kr.",
+    "kwhUnit": "kWh"
   },
   "errors": {
     "sourceUnavailable": "Priser og CO2 kunne ikke hentes lige nu.",
