@@ -48,6 +48,13 @@ const TIME_COLUMNS = {
 
 type Dataset = keyof typeof TIME_COLUMNS;
 
+/** The only columns schemas.ts reads. A year has over 100,000 rows, so the others cost a lot. */
+const VALUE_COLUMNS: Record<Dataset, string> = {
+  DayAheadPrices: "DayAheadPriceDKK",
+  CO2Emis: "CO2Emission",
+  CO2EmisProg: "CO2Emission",
+};
+
 // #endregion
 
 // #region Public API
@@ -103,6 +110,7 @@ export function buildDatasetUrl(
     // Like DateRange, the API includes `start` and excludes `end`.
     end: toApiTime(range.end),
     filter: JSON.stringify({ PriceArea: [area] }),
+    columns: `${TIME_COLUMNS[dataset]},PriceArea,${VALUE_COLUMNS[dataset]}`,
     sort: `${TIME_COLUMNS[dataset]} asc`,
     // Without this the API reads start/end as Danish time (checked 28.10.2026).
     timezone: "UTC",
