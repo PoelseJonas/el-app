@@ -11,7 +11,8 @@ import { cache } from "react";
 import type { Co2Source, PriceSource } from "@/lib/domain/sources";
 import type { DateRange, PriceArea } from "@/lib/domain/types";
 import { co2Source, priceSource } from "@/lib/sources";
-import { dayRange, monthRange } from "@/lib/utils/time";
+import { shownPeriod } from "@/lib/services/get-own-usage";
+import { dayRange } from "@/lib/utils/time";
 
 // #region Public API
 
@@ -22,24 +23,47 @@ export const cachedCo2Source: Co2Source = { getCo2: getCachedCo2 };
 
 // #region Prices
 
-const MONTHS_OF_PRICES = 12;
-
 /**
  * Energi Data Service allows one DayAheadPrices call a minute (seen 23.12.2026), and the front page
  * needs both today's prices and a year of old ones. So everything up to and including today is
  * fetched in one call, and each caller gets its part of the answer.
+ *
+ * If that call fails, today's prices are fetched alone, and for a while they are not made to
+ * depend on it again. A failed call also counts, so right after it the small one can be refused
+ * too: then today's prices are back a minute later.
  */
 async function getPrices(range: DateRange, area: PriceArea) {
   const now = new Date();
-  const start = monthRange(now, -MONTHS_OF_PRICES).start;
-  const end = dayRange(now).end;
-  const isCovered = range.start >= start && range.end <= end;
+  const today = dayRange(now);
+  const { start } = shownPeriod(now);
+  const isCovered = range.start >= start && range.end <= today.end;
   if (!isCovered) return getCachedPrices(range, area);
 
-  const prices = await getPricesOnce(start.getTime(), end.getTime(), area);
-  return prices.filter(
-    (price) => price.start >= range.start && price.start < range.end,
-  );
+  const isOnlyToday = range.start >= today.start;
+  if (isOnlyToday && hasJustFailed(now)) return getCachedPrices(range, area);
+
+  try {
+    const prices = await getPricesOnce(
+      start.getTime(),
+      today.end.getTime(),
+      area,
+    );
+    return prices.filter(
+      (price) => price.start >= range.start && price.start < range.end,
+    );
+  } catch (error) {
+    failedAt = now;
+    if (!isOnlyToday) throw error;
+    return getCachedPrices(range, area);
+  }
+}
+
+const PAUSE_AFTER_FAILURE_MS = 10 * 60_000;
+let failedAt: Date | undefined;
+
+function hasJustFailed(now: Date): boolean {
+  if (!failedAt) return false;
+  return now.getTime() - failedAt.getTime() < PAUSE_AFTER_FAILURE_MS;
 }
 
 /** Parts of one page that ask at the same time share the call, also before it is cached. */
