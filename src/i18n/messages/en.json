@@ -86,23 +86,25 @@
   "usage": {
     "title": "Usage",
     "severalMeters": "Showing usage from only one of your {count} electricity meters.",
-    "totalLabel": "Total for the period",
-    "perDay": "Usage per day (kWh)",
-    "perHour": "Usage per hour (kWh), {day}",
-    "perHourShort": "kWh per hour",
-    "dayHeading": "Day",
-    "hourHeading": "Hour",
-    "consumptionHeading": "Usage",
-    "hoursPerDay": "Hours for each day",
     "missing": "Missing",
-    "missingHours": "{count, plural, one {# hour missing} other {# hours missing}}",
-    "missingHoursTotal": "{count, plural, one {# hour is missing and not included.} other {# hours are missing and not included.}}",
-    "incompleteNote": "Faded bars are days with missing hours.",
-    "dayNoData": "There is no data for this day yet.",
+    "unitSwitch": "Show the bars in",
+    "units": {
+      "consumption": "kWh",
+      "cost": "DKK",
+      "co2": "CO2"
+    },
+    "twoAmounts": "{first} and {second}",
+    "showWholeDay": "Show the whole day",
+    "spotPriceOnly": "DKK is the spot price only, without taxes, grid tariff and VAT.",
+    "notes": {
+      "missingHours": "{count, plural, one {# hour is missing.} other {# hours are missing.}}",
+      "missingPrice": "{count, plural, one {The price is missing for # hour.} other {The price is missing for # hours.}}",
+      "missingCo2": "{count, plural, one {CO2 is missing for # hour.} other {CO2 is missing for # hours.}}",
+      "forecastCo2": "{count, plural, one {CO2 is a forecast for # hour.} other {CO2 is a forecast for # hours.}}"
+    },
     "delayNote": "Usage data arrives 1-2 days late.",
     "empty": {
-      "title": "No usage yet",
-      "text": "There is no data for the last 7 days. Usage data arrives 1-2 days late."
+      "title": "No usage yet"
     },
     "error": {
       "title": "Your usage could not be loaded",
@@ -177,7 +179,9 @@
     "gramCo2PerKwh": "g CO2/kWh",
     "kwh": "{value} kWh",
     "dkk": "DKK",
-    "kwhUnit": "kWh"
+    "kwhUnit": "kWh",
+    "gramCo2": "g CO2",
+    "kgCo2": "kg CO2"
   },
   "errors": {
     "sourceUnavailable": "Prices and CO2 could not be loaded right now.",

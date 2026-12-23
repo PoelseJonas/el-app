@@ -1,13 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Shown while "Forbrug" loads: grey blocks in the shape of the total, the chart and the days. */
+/** Shown while "Forbrug" loads: grey blocks in the shape of the title, the tabs and the figure. */
 export default function UsageLoading() {
   return (
-    <div aria-busy className="flex flex-col gap-8 motion-reduce:*:animate-none">
+    <div aria-busy className="flex flex-col gap-3 motion-reduce:*:animate-none">
       <Skeleton className="h-10 w-1/2" />
-      <Skeleton className="h-24" />
-      <Skeleton className="aspect-video w-full md:aspect-[3/1]" />
-      <Skeleton className="h-80" />
+      <Skeleton className="h-13" />
+      <Skeleton className="h-112 rounded-4xl" />
     </div>
   );
 }

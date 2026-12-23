@@ -12,6 +12,7 @@ export const cn = createCn({
         {
           text: [
             "figure",
+            "figure-small",
             "large-title",
             "title-1",
             "title-2",
