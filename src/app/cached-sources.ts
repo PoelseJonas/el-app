@@ -10,6 +10,7 @@ import { cacheLife } from "next/cache";
 import { cache } from "react";
 import type { Co2Source, PriceSource } from "@/lib/domain/sources";
 import type { DateRange, PriceArea } from "@/lib/domain/types";
+import { co2ByCompleteHour } from "@/lib/calc/hourly-usage";
 import { co2Source, priceSource } from "@/lib/sources";
 import { shownPeriod } from "@/lib/services/get-own-usage";
 import { dayRange } from "@/lib/utils/time";
@@ -17,7 +18,7 @@ import { dayRange } from "@/lib/utils/time";
 // #region Public API
 
 export const cachedPriceSource: PriceSource = { getPrices };
-export const cachedCo2Source: Co2Source = { getCo2: getCachedCo2 };
+export const cachedCo2Source: Co2Source = { getCo2 };
 
 // #endregion
 
@@ -27,43 +28,23 @@ export const cachedCo2Source: Co2Source = { getCo2: getCachedCo2 };
  * Energi Data Service allows one DayAheadPrices call a minute (seen 23.12.2026), and the front page
  * needs both today's prices and a year of old ones. So everything up to and including today is
  * fetched in one call, and each caller gets its part of the answer.
- *
- * If that call fails, today's prices are fetched alone, and for a while they are not made to
- * depend on it again. A failed call also counts, so right after it the small one can be refused
- * too: then today's prices are back a minute later.
  */
 async function getPrices(range: DateRange, area: PriceArea) {
-  const now = new Date();
-  const today = dayRange(now);
-  const { start } = shownPeriod(now);
+  const { start, today, now } = coveredPeriod();
   const isCovered = range.start >= start && range.end <= today.end;
   if (!isCovered) return getCachedPrices(range, area);
 
-  const isOnlyToday = range.start >= today.start;
-  if (isOnlyToday && hasJustFailed(now)) return getCachedPrices(range, area);
-
-  try {
-    const prices = await getPricesOnce(
-      start.getTime(),
-      today.end.getTime(),
-      area,
-    );
-    return prices.filter(
-      (price) => price.start >= range.start && price.start < range.end,
-    );
-  } catch (error) {
-    failedAt = now;
-    if (!isOnlyToday) throw error;
-    return getCachedPrices(range, area);
-  }
-}
-
-const PAUSE_AFTER_FAILURE_MS = 10 * 60_000;
-let failedAt: Date | undefined;
-
-function hasJustFailed(now: Date): boolean {
-  if (!failedAt) return false;
-  return now.getTime() - failedAt.getTime() < PAUSE_AFTER_FAILURE_MS;
+  return partOfYear({
+    dataset: "prices",
+    isOnlyToday: range.start >= today.start,
+    now,
+    fromYear: async () =>
+      within(
+        range,
+        await getPricesOnce(start.getTime(), today.end.getTime(), area),
+      ),
+    alone: () => getCachedPrices(range, area),
+  });
 }
 
 /** Parts of one page that ask at the same time share the call, also before it is cached. */
@@ -82,11 +63,130 @@ async function getCachedPrices(range: DateRange, area: PriceArea) {
 
 // #region CO2
 
+/** How long after a call the next one to the same dataset is refused. */
+const CALL_INTERVAL_MS = 60_000;
+
+/**
+ * The same limit as for prices: one call a minute to each of the two CO2 datasets (seen
+ * 23.12.2026). So the first call of the day gets the whole year and is also used for today.
+ * After a minute, today is fetched alone, because it gets new values all the time.
+ */
+async function getCo2(range: DateRange, area: PriceArea) {
+  const { start, today, now } = coveredPeriod();
+  const isHistory = range.start >= start && range.end <= today.start;
+  const isOnlyToday = range.start >= today.start && range.end <= today.end;
+  if (!isHistory && !isOnlyToday) return getCachedCo2(range, area);
+
+  const fromYear = await partOfYear({
+    dataset: "co2",
+    isOnlyToday,
+    now,
+    fromYear: async () => {
+      const year = await getCo2YearOnce(
+        start.getTime(),
+        today.start.getTime(),
+        today.end.getTime(),
+        area,
+      );
+      if (isHistory) return within(range, year.history);
+
+      const age = now.getTime() - year.askedAt.getTime();
+      return age < CALL_INTERVAL_MS ? within(range, year.today) : undefined;
+    },
+    alone: () => getCachedCo2(range, area),
+  });
+  return fromYear ?? getCachedCo2(range, area);
+}
+
+const getCo2YearOnce = cache(
+  (start: number, todayStart: number, end: number, area: PriceArea) =>
+    getCachedCo2Year(
+      { start: new Date(start), end: new Date(end) },
+      new Date(todayStart),
+      area,
+    ),
+);
+
+async function getCachedCo2Year(
+  range: DateRange,
+  todayStart: Date,
+  area: PriceArea,
+) {
+  "use cache";
+  // The days before today do not change, and tomorrow is a new question.
+  cacheLife("days");
+  const askedAt = new Date();
+  const points = await co2Source.getCo2(range, area);
+
+  return {
+    askedAt,
+    // Over 100,000 values of 5 minutes, but only the hours are used.
+    history: co2ByCompleteHour(
+      points.filter((point) => point.start < todayStart),
+    ),
+    today: points.filter((point) => point.start >= todayStart),
+  };
+}
+
 async function getCachedCo2(range: DateRange, area: PriceArea) {
   "use cache";
   // Measured CO2 gets a new value every 5 minutes.
   cacheLife("minutes");
   return co2Source.getCo2(range, area);
+}
+
+// #endregion
+
+// #region A year in one call
+
+function coveredPeriod() {
+  const now = new Date();
+  return { start: shownPeriod(now).start, today: dayRange(now), now };
+}
+
+function within<T extends { start: Date }>(range: DateRange, points: T[]): T[] {
+  return points.filter(
+    (point) => point.start >= range.start && point.start < range.end,
+  );
+}
+
+type SharedDataset = "prices" | "co2";
+const failedAt = new Map<SharedDataset, Date>();
+const PAUSE_AFTER_FAILURE_MS = 10 * 60_000;
+
+/**
+ * If the call for the year fails, today is fetched alone, and for a while it is not made to depend
+ * on the year again. A failed call also counts, so right after it the small one can be refused
+ * too: then today is back a minute later.
+ */
+async function partOfYear<T>({
+  dataset,
+  isOnlyToday,
+  now,
+  fromYear,
+  alone,
+}: {
+  dataset: SharedDataset;
+  isOnlyToday: boolean;
+  now: Date;
+  fromYear: () => Promise<T>;
+  alone: () => Promise<T>;
+}): Promise<T> {
+  if (isOnlyToday && hasJustFailed(dataset, now)) return alone();
+
+  try {
+    return await fromYear();
+  } catch (error) {
+    failedAt.set(dataset, now);
+    if (!isOnlyToday) throw error;
+    return alone();
+  }
+}
+
+function hasJustFailed(dataset: SharedDataset, now: Date): boolean {
+  const failed = failedAt.get(dataset);
+  if (!failed) return false;
+  return now.getTime() - failed.getTime() < PAUSE_AFTER_FAILURE_MS;
 }
 
 // #endregion
