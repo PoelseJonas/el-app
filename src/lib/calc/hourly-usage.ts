@@ -154,11 +154,12 @@ function sumByPeriod(
     periodStart(hour).getTime(),
   );
   return [...hoursByPeriod].map(([start, hoursInPeriod]) =>
-    toUsageSum(new Date(start), hoursInPeriod),
+    sumUsage(new Date(start), hoursInPeriod),
   );
 }
 
-function toUsageSum(start: Date, hours: HourlyUsage[]): UsageSum {
+/** Sums `hours` whatever period they cover. */
+export function sumUsage(start: Date, hours: HourlyUsage[]): UsageSum {
   const consumption = hours.map((hour) => hour.consumptionKwh);
   const costs = hours.map((hour) => hour.costDkk);
   const co2 = hours.map((hour) => hour.co2Gram);
