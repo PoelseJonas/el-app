@@ -92,6 +92,18 @@ function useStepTexts(now: Date) {
     isSameTime(step.start, dayRange(now, -1).start);
   const yearOf = (date: Date) => format.dateTime(date, { year: "numeric" });
   const isThisYear = (step: UsageStep) => yearOf(step.start) === yearOf(now);
+  /** "Uge 50", or "Uge 51, 2025" in another year. */
+  const weekTitle = (weekStart: Date) => {
+    const week = weekNumber(weekStart);
+    if (isSameTime(weekStart, weekRange(now, -1).start)) {
+      return t("title.lastWeek", { week });
+    }
+    // A week belongs to the year its Thursday is in.
+    const year = yearOf(dayRange(weekStart, 3).start);
+    return year === yearOf(now)
+      ? t("title.week", { week })
+      : t("title.weekInYear", { week, year });
+  };
   const longDay = (step: UsageStep) =>
     capitalize(
       format.dateTime(step.start, {
@@ -172,16 +184,14 @@ function useStepTexts(now: Date) {
           amount,
         }),
       ),
-    week: (step: UsageStep, hasNormal: boolean) => {
-      const week = weekNumber(step.start);
-      const isLastWeek = isSameTime(step.start, weekRange(now, -1).start);
-      const title = isLastWeek
-        ? t("title.lastWeek", { week })
-        : t("title.week", { week });
-      return periodTexts(step, title, 1, normalIf(hasNormal), (amount) =>
-        t("line.week", { amount }),
-      );
-    },
+    week: (step: UsageStep, hasNormal: boolean) =>
+      periodTexts(
+        step,
+        weekTitle(step.start),
+        1,
+        normalIf(hasNormal),
+        (amount) => t("line.week", { amount }),
+      ),
     month: (step: UsageStep, hasNormal: boolean) => {
       // The months reach into last year, and the year before that is not "last year".
       const isRecent = isThisYear(step);

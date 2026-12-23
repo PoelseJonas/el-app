@@ -60,6 +60,12 @@ const REFRESH_TOKEN_ERRORS = [
 
 const TOKEN_SOURCE = "eloverblik/token";
 
+/**
+ * How many of the newest days to ask for when a period starts too early. Not only yesterday, which
+ * may not have arrived yet, and not only a week, because the meter can be newer than that.
+ */
+const NEWEST_DAYS = [7, 4, 2, 1];
+
 // #endregion
 
 // #region Public API
@@ -108,7 +114,7 @@ export function createEloverblikConsumptionSource({
   /**
    * The customer may only have had the meter for a part of `range`, and then all of it is refused.
    * Finds the first day that is not, by halving: about 10 calls for a year, and only for a new
-   * meter. Undefined when the newest day is refused too, so nothing in the period can be read.
+   * meter. Undefined when the newest days are refused too, so nothing in the period can be read.
    */
   async function consumptionSinceFirstDay(
     range: DateRange,
@@ -120,14 +126,24 @@ export function createEloverblikConsumptionSource({
     );
 
     let refusedDay = 0;
-    let firstDay = dayCount - 1;
-    const newest = await fetchConsumption(
-      { start: dayAt(firstDay), end: range.end },
-      meteringPointId,
-    );
-    if (newest.startsTooEarly) return undefined;
+    let firstDay = 0;
+    let points: ConsumptionPoint[] | undefined;
+    for (const length of NEWEST_DAYS) {
+      if (length >= dayCount) continue;
+      const newest = await fetchConsumption(
+        { start: dayAt(dayCount - length), end: range.end },
+        meteringPointId,
+      );
+      if (newest.startsTooEarly) {
+        refusedDay = dayCount - length;
+      } else {
+        firstDay = dayCount - length;
+        points = newest.points();
+        break;
+      }
+    }
+    if (!points) return undefined;
 
-    const points = newest.points();
     while (firstDay - refusedDay > 1) {
       const middle = Math.floor((refusedDay + firstDay) / 2);
       const earlier = await fetchConsumption(

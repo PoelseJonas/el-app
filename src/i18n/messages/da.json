@@ -41,6 +41,7 @@
       "dayHours": "{day} kl. {from} til {to}",
       "lastWeek": "Sidste uge, uge {week}",
       "week": "Uge {week}",
+      "weekInYear": "Uge {week}, {year}",
       "month": "Forbrug i {month}"
     },
     "axis": {

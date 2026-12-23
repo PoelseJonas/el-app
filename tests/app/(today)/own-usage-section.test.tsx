@@ -19,6 +19,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("next-intl/server", () => import("@tests/helpers/next-intl-server"));
 vi.mock("@/app/cached-sources", () => ({
   cachedPriceSource: { getPrices: async () => [] },
+  isHistoryLoading: () => false,
 }));
 const consumptionSources = vi.hoisted(
   (): { eloverblik?: ConsumptionSource; demo?: ConsumptionSource } => ({}),
@@ -48,9 +49,12 @@ function fakeEloverblik(error?: Error): ConsumptionSource {
 /** React only renders async components on the server, so the one inside is awaited here. */
 async function renderSection() {
   const section = (await OwnUsageSection()) as ReactElement<{
-    children: ReactElement<object, (props: object) => Promise<ReactElement>>;
+    children: [
+      ReactElement<object, (props: object) => Promise<ReactElement>>,
+      unknown,
+    ];
   }>;
-  const content = section.props.children;
+  const [content] = section.props.children;
   renderWithIntl(await content.type(content.props));
 }
 

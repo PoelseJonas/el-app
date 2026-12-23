@@ -11,18 +11,23 @@ vi.mock("@/lib/sources", () => ({
   co2Source: { getCo2 },
 }));
 
+// #region Test data
+
 const now = new Date("2026-12-23T08:00:00Z");
 const today = dayRange(now);
+/** What the front page shows: up to and including yesterday. */
+const shown = { start: monthRange(now, -13).start, end: today.start };
+const recent = { start: monthRange(now).start, end: today.end };
+const A_MINUTE = 61_000;
 
-/** Loaded anew for each test, because the module remembers failures. */
-let cachedPriceSource: PriceSource;
-let cachedCo2Source: Co2Source;
+/** Loaded anew for each test, because old values are remembered. */
+let sources: typeof import("@/app/cached-sources");
 
 beforeEach(async () => {
-  vi.resetModules();
-  ({ cachedPriceSource, cachedCo2Source } =
-    await import("@/app/cached-sources"));
   vi.useFakeTimers({ now });
+  vi.resetModules();
+  Reflect.deleteProperty(globalThis, "priceHistory");
+  sources = await import("@/app/cached-sources");
   getCo2.mockReset();
   getCo2.mockImplementation(async (range, priceArea) =>
     hourStartsIn(range).map((start) => ({
@@ -44,81 +49,58 @@ beforeEach(async () => {
   );
 });
 
-function failForLongPeriods() {
-  const answer = getPrices.getMockImplementation()!;
-  getPrices.mockImplementation(async (range, area) => {
-    if (range.start < today.start) throw new Error("too much");
-    return answer(range, area);
-  });
-}
-
 afterEach(() => {
   vi.useRealTimers();
 });
 
+// #endregion
+
 describe("cachedPriceSource", () => {
-  it("asks the same question for today and for the last year", async () => {
-    // Arrange: the same question is only one call, because the answer is cached.
-    const lastYear = { start: monthRange(now, -13).start, end: today.start };
-
-    // Act
-    await cachedPriceSource.getPrices(today, "DK1");
-    await cachedPriceSource.getPrices(lastYear, "DK1");
-
-    // Assert
-    const everything = { start: lastYear.start, end: today.end };
-    expect(getPrices.mock.calls).toEqual([
-      [everything, "DK1"],
-      [everything, "DK1"],
-    ]);
-  });
-
-  it("still has today's prices when the year of prices fails", async () => {
-    // Arrange
-    failForLongPeriods();
-
-    // Act
-    const prices = await cachedPriceSource.getPrices(today, "DK1");
-
-    // Assert
-    expect(prices).toHaveLength(24);
-  });
-
-  it("does not spend the one call a minute on the year again right after it failed", async () => {
-    // Arrange
-    failForLongPeriods();
-    await cachedPriceSource.getPrices(today, "DK1");
-    getPrices.mockClear();
-
-    // Act
-    await cachedPriceSource.getPrices(today, "DK1");
-
-    // Assert
-    expect(getPrices.mock.calls).toEqual([[today, "DK1"]]);
-  });
-
-  it("passes the error on to the one who needs the whole year", async () => {
-    // Arrange
-    failForLongPeriods();
-    const lastYear = { start: monthRange(now, -13).start, end: today.start };
-
-    // Act
-    const loading = cachedPriceSource.getPrices(lastYear, "DK1");
-
-    // Assert
-    await expect(loading).rejects.toThrow("too much");
-    expect(getPrices).toHaveBeenCalledOnce();
-  });
-
-  it("only returns the prices that were asked for", async () => {
+  it("gets today's prices without waiting for, or asking for, a year", async () => {
     // Arrange
     const expectedStarts = hourStartsIn(today);
 
     // Act
-    const prices = await cachedPriceSource.getPrices(today, "DK1");
+    const prices = await sources.cachedPriceSource.getPrices(today, "DK1");
+    await vi.advanceTimersByTimeAsync(5 * A_MINUTE);
 
     // Assert
     expect(prices.map((price) => price.start)).toEqual(expectedStarts);
+    expect(getPrices.mock.calls).toEqual([[recent, "DK1"]]);
+  });
+
+  it("gives the newest prices at once, and the year when it has arrived", async () => {
+    // Arrange
+    const first = await sources.cachedPriceSource.getPrices(shown, "DK1");
+    const wasLoading = sources.isHistoryLoading();
+
+    // Act
+    await vi.advanceTimersByTimeAsync(A_MINUTE);
+    const second = await sources.cachedPriceSource.getPrices(shown, "DK1");
+
+    // Assert
+    const recentStarts = hourStartsIn({ ...shown, start: recent.start });
+    expect(first.map(({ start }) => start)).toEqual(recentStarts);
+    expect(wasLoading).toBe(true);
+    expect(second.map(({ start }) => start)).toEqual(hourStartsIn(shown));
+    expect(sources.isHistoryLoading()).toBe(false);
+  });
+
+  it("still has today's prices when the year fails", async () => {
+    // Arrange
+    const answer = getPrices.getMockImplementation()!;
+    getPrices.mockImplementation(async (range, area) => {
+      if (range.start < recent.start) throw new Error("too much");
+      return answer(range, area);
+    });
+    await sources.cachedPriceSource.getPrices(shown, "DK1");
+    await vi.advanceTimersByTimeAsync(5 * A_MINUTE);
+
+    // Act
+    const prices = await sources.cachedPriceSource.getPrices(today, "DK1");
+
+    // Assert
+    expect(prices).toHaveLength(24);
   });
 
   it("asks for exactly the period when it is not covered", async () => {
@@ -126,7 +108,7 @@ describe("cachedPriceSource", () => {
     const tomorrow = dayRange(now, 1);
 
     // Act
-    await cachedPriceSource.getPrices(tomorrow, "DK2");
+    await sources.cachedPriceSource.getPrices(tomorrow, "DK2");
 
     // Assert
     expect(getPrices.mock.calls).toEqual([[tomorrow, "DK2"]]);
@@ -142,8 +124,8 @@ describe("cachedCo2Source", () => {
     const expectedCall = [everything, "DK1"];
 
     // Act
-    const co2Today = await cachedCo2Source.getCo2(today, "DK1");
-    const co2LastYear = await cachedCo2Source.getCo2(lastYear, "DK1");
+    const co2Today = await sources.cachedCo2Source.getCo2(today, "DK1");
+    const co2LastYear = await sources.cachedCo2Source.getCo2(lastYear, "DK1");
 
     // Assert
     expect(getCo2.mock.calls).toEqual([expectedCall, expectedCall]);
@@ -162,7 +144,7 @@ describe("cachedCo2Source", () => {
     });
 
     // Act
-    const co2 = await cachedCo2Source.getCo2(today, "DK1");
+    const co2 = await sources.cachedCo2Source.getCo2(today, "DK1");
 
     // Assert
     expect(co2).toHaveLength(24);

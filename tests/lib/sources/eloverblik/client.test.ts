@@ -239,7 +239,12 @@ describe("requests", () => {
 
 describe("a period that starts too early", () => {
   /** Data from `firstDay`, like a meter that is new, or that the customer has just moved in to. */
-  function setupFrom(firstDay: string, errorCode: number) {
+  function setupFrom(
+    firstDay: string,
+    errorCode: number,
+    /** The day after the newest one that has arrived. */
+    missingFrom = "9999-01-01",
+  ) {
     const paths: string[] = [];
     const source = createEloverblikConsumptionSource({
       refreshToken: REFRESH_TOKEN,
@@ -251,7 +256,7 @@ describe("a period that starts too early", () => {
         paths.push(path);
         const [, from, to] = /gettimeseries\/([\d-]+)\/([\d-]+)/.exec(path)!;
         return Response.json(
-          from < firstDay
+          from < firstDay || from >= missingFrom
             ? { result: [{ id: METER_ID, success: false, errorCode }] }
             : seriesFor(from, to),
         );
@@ -316,7 +321,33 @@ describe("a period that starts too early", () => {
     expect(paths.length).toBeLessThanOrEqual(11);
   });
 
-  it("stops after one more call when the newest day is refused too", async () => {
+  it("still gives the days before when yesterday has not arrived yet", async () => {
+    // Arrange: a question about only 19 December is refused.
+    const { source } = setupFrom("2026-06-01", 30018, "2026-12-19");
+
+    // Act
+    const points = await source.getConsumption(year, METER_ID);
+
+    // Assert
+    expect(points[0]?.start).toEqual(new Date("2026-05-31T22:00:00Z"));
+  });
+
+  it("gives every day of a meter that is 3 days old", async () => {
+    // Arrange
+    const { source } = setupFrom("2026-12-18", 30018);
+
+    // Act
+    const points = await source.getConsumption(year, METER_ID);
+
+    // Assert
+    expect(points.map((point) => point.start)).toEqual([
+      new Date("2026-12-17T23:00:00Z"),
+      new Date("2026-12-18T23:00:00Z"),
+      new Date("2026-12-19T23:00:00Z"),
+    ]);
+  });
+
+  it("stops after a few calls when the newest days are refused too", async () => {
     // Arrange
     const { source, paths } = setupFrom("2027-01-01", 30010);
 
@@ -325,7 +356,7 @@ describe("a period that starts too early", () => {
 
     // Assert
     expect(error).toMatchObject({ name: "MeterAccessError" });
-    expect(paths).toHaveLength(2);
+    expect(paths).toHaveLength(5);
   });
 });
 
