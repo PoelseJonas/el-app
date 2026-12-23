@@ -39,9 +39,9 @@ const DEMO_SHARE_BY_MONTH = [
 /** Made-up: more at home in the weekend. */
 const DEMO_WEEKEND_SHARE = 1.2;
 
-/** Made-up: how much a day, and 3 hours of it, can be over or under: 0.12 is 12 %. */
-const DEMO_DAY_VARIATION = 0.12;
-const DEMO_HOURS_VARIATION = 0.3;
+/** Made-up: how much a day, and 3 hours of it, can be over or under: 0.05 is 5 %. */
+const DEMO_DAY_VARIATION = 0.05;
+const DEMO_HOURS_VARIATION = 0.4;
 
 // #endregion
 
