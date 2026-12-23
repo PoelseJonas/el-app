@@ -12,17 +12,19 @@ import {
   SourceUnavailableError,
 } from "@/lib/domain/errors";
 import type { ConsumptionSource } from "@/lib/domain/sources";
-import type { DateRange } from "@/lib/domain/types";
+import type { ConsumptionPoint, DateRange } from "@/lib/domain/types";
 import { DANISH_TIME_ZONE, dayRange } from "@/lib/utils/time";
 import { callTimeout, readJson } from "../api-call";
 import { createBusyPause } from "./busy-pause";
-import { mapConsumption, mapMeteringPoints } from "./mapper";
+import { mapConsumption, mapMeteringPoints, startsTooEarly } from "./mapper";
 import {
   meteringPointsResponseSchema,
   timeSeriesResponseSchema,
   tokenResponseSchema,
 } from "./schemas";
 import { createTokenCache } from "./token-cache";
+
+const MS_PER_DAY = 24 * 60 * 60_000;
 
 // #region Types and settings
 
@@ -91,22 +93,76 @@ export function createEloverblikConsumptionSource({
     },
 
     async getConsumption(range, meteringPointId) {
-      const dates = danishDatesFor(range, now());
-      if (!dates) return [];
+      const whole = await fetchConsumption(range, meteringPointId);
+      if (!whole.startsTooEarly) return whole.points();
 
-      const source = "eloverblik/gettimeseries";
-      const response = await fetchData({
-        source,
-        path: `/meterdata/gettimeseries/${dates.from}/${dates.to}/Hour`,
-        body: { meteringPoints: { meteringPoint: [meteringPointId] } },
-      });
-      return mapConsumption(
-        await readJson(response, timeSeriesResponseSchema, source),
-        meteringPointId,
-        range,
+      return (
+        (await consumptionSinceFirstDay(range, meteringPointId)) ??
+        whole.points()
       );
     },
   };
+
+  // #region A period that starts too early
+
+  /**
+   * The customer may only have had the meter for a part of `range`, and then all of it is refused.
+   * Finds the first day that is not, by halving: about 10 calls for a year, and only for a new
+   * meter. Undefined when the newest day is refused too, so nothing in the period can be read.
+   */
+  async function consumptionSinceFirstDay(
+    range: DateRange,
+    meteringPointId: string,
+  ): Promise<ConsumptionPoint[] | undefined> {
+    const dayAt = (index: number) => dayRange(range.start, index).start;
+    const dayCount = Math.round(
+      (range.end.getTime() - range.start.getTime()) / MS_PER_DAY,
+    );
+
+    let refusedDay = 0;
+    let firstDay = dayCount - 1;
+    const newest = await fetchConsumption(
+      { start: dayAt(firstDay), end: range.end },
+      meteringPointId,
+    );
+    if (newest.startsTooEarly) return undefined;
+
+    const points = newest.points();
+    while (firstDay - refusedDay > 1) {
+      const middle = Math.floor((refusedDay + firstDay) / 2);
+      const earlier = await fetchConsumption(
+        { start: dayAt(middle), end: dayAt(firstDay) },
+        meteringPointId,
+      );
+      if (earlier.startsTooEarly) {
+        refusedDay = middle;
+      } else {
+        points.unshift(...earlier.points());
+        firstDay = middle;
+      }
+    }
+    return points;
+  }
+
+  /** One call. `points` throws when the meter was refused for another reason. */
+  async function fetchConsumption(range: DateRange, meteringPointId: string) {
+    const dates = danishDatesFor(range, now());
+    if (!dates) return { startsTooEarly: false, points: () => [] };
+
+    const source = "eloverblik/gettimeseries";
+    const response = await fetchData({
+      source,
+      path: `/meterdata/gettimeseries/${dates.from}/${dates.to}/Hour`,
+      body: { meteringPoints: { meteringPoint: [meteringPointId] } },
+    });
+    const answer = await readJson(response, timeSeriesResponseSchema, source);
+    return {
+      startsTooEarly: startsTooEarly(answer, meteringPointId),
+      points: () => mapConsumption(answer, meteringPointId, range),
+    };
+  }
+
+  // #endregion
 
   // #region Requests
 
