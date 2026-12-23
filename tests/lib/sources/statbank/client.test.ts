@@ -23,6 +23,8 @@ describe("createStatbankDwellingSource", () => {
       table: "BOL102",
       variables: expect.arrayContaining([
         { code: "AMT", values: ["*"] },
+        // Only homes that are lived in.
+        { code: "BEBO", values: ["1000"] },
         { code: "Tid", values: ["(1)"] },
       ]),
     });

@@ -5,7 +5,7 @@ import type {
   DwellingType,
   HeatingType,
 } from "@/lib/domain/municipality";
-import { HEATING_CODES, RESIDENT_CODES, USE_CODES } from "./categories";
+import { HEATING_CODES, LIVED_IN_CODE, USE_CODES } from "./categories";
 import type { DwellingsResponse } from "./schemas";
 
 type Dataset = DwellingsResponse["dataset"];
@@ -61,16 +61,14 @@ function cellsFor(
   dwellingType: DwellingType,
   heating: HeatingType,
 ): Cell[] {
-  return RESIDENT_CODES.flatMap((residents) =>
-    USE_CODES[dwellingType].flatMap((use) =>
-      HEATING_CODES[heating].map((heatingCode) => ({
-        AMT: municipalityCode,
-        BEBO: residents,
-        ANVENDELSE: use,
-        OPVARMNING: heatingCode,
-        Tid: year,
-      })),
-    ),
+  return USE_CODES[dwellingType].flatMap((use) =>
+    HEATING_CODES[heating].map((heatingCode) => ({
+      AMT: municipalityCode,
+      BEBO: LIVED_IN_CODE,
+      ANVENDELSE: use,
+      OPVARMNING: heatingCode,
+      Tid: year,
+    })),
   );
 }
 

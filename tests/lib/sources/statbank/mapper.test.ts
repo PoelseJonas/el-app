@@ -7,10 +7,9 @@ import fixture from "@tests/fixtures/statbank/bol102.json";
 const response = dwellingsResponseSchema.parse(fixture);
 
 describe("mapDwellingCounts", () => {
-  it("adds up homes with and without residents for each kind of home", () => {
+  it("counts only homes that are lived in, for each kind of home", () => {
     // Arrange: Copenhagen, added up by hand from the raw answer:
-    // apartments, other = 296,181 + 8,562 + 491 with residents, 14,876 + 877 without;
-    // houses, electric = 922 with residents, 35 without.
+    // apartments, other = 296,181 + 8,562 + 491; houses, electric = 922.
     const copenhagen = "101";
 
     // Act
@@ -28,14 +27,14 @@ describe("mapDwellingCounts", () => {
           year: 2026,
           dwellingType: "apartment",
           heating: "other",
-          dwellingCount: 320_987,
+          dwellingCount: 305_234,
         },
         {
           municipalityCode: copenhagen,
           year: 2026,
           dwellingType: "house",
           heating: "electric",
-          dwellingCount: 957,
+          dwellingCount: 922,
         },
       ]),
     );

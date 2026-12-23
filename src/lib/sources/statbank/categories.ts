@@ -23,7 +23,8 @@ export const HEATING_CODES: Record<HeatingType, string[]> = {
 };
 
 /**
- * Homes with and without registered residents. Energinet's totals are not limited to homes that
- * are lived in, so empty homes are counted too. Holiday homes (5000) are a category of their own.
+ * "Boliger med CPR tilmeldte personer (beboede boliger)": homes that are lived in. The owner's
+ * choice, so the user is compared with homes in use. Energinet's totals also have what private
+ * customers use in empty homes, so the average is a little too high.
  */
-export const RESIDENT_CODES = ["1000", "2000"];
+export const LIVED_IN_CODE = "1000";

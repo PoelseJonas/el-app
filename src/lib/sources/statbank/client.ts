@@ -4,7 +4,7 @@
 import type { DwellingCountSource } from "@/lib/domain/municipality";
 import { callTimeout, readJson, sendRequest, type Fetch } from "../api-call";
 import { rememberAnswer } from "../remember-answer";
-import { HEATING_CODES, RESIDENT_CODES, USE_CODES } from "./categories";
+import { HEATING_CODES, LIVED_IN_CODE, USE_CODES } from "./categories";
 import { mapDwellingCounts } from "./mapper";
 import { dwellingsResponseSchema } from "./schemas";
 
@@ -20,7 +20,7 @@ const REQUEST = {
   lang: "da",
   variables: [
     { code: "AMT", values: ["*"] },
-    { code: "BEBO", values: RESIDENT_CODES },
+    { code: "BEBO", values: [LIVED_IN_CODE] },
     { code: "ANVENDELSE", values: Object.values(USE_CODES).flat() },
     { code: "OPVARMNING", values: Object.values(HEATING_CODES).flat() },
     // The newest year. It is published in the spring for 1 January the same year.

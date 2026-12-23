@@ -31,7 +31,7 @@ export interface MunicipalityConsumption {
   groups: GroupConsumption[];
 }
 
-/** How many homes a municipality has of one group, both lived in and empty. */
+/** How many homes of one group are lived in, in one municipality. */
 export interface DwellingCount extends HomeGroup {
   municipalityCode: string;
   /** Counted on 1 January of this year. */
