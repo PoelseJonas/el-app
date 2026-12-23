@@ -1,13 +1,13 @@
 // What the API clients in this folder have in common: how long a call may take, and how an answer
-// is read and validated. Sending the request and handling error statuses differ too much between
-// the APIs, so each client does that itself.
+// is read and validated. sendRequest is for the open APIs. Eloverblik needs tokens and has its own
+// error statuses, so its client sends requests itself.
 //
 // Errors from here may be logged, and an answer can hold a token or personal data. They say which
 // fields were wrong, never what the fields held. Original errors are not passed on as `cause`,
 // because JSON.parse quotes the text it could not read.
 
 import type { z } from "zod";
-import { SourceUnavailableError } from "@/lib/domain/errors";
+import { RateLimitedError, SourceUnavailableError } from "@/lib/domain/errors";
 
 /**
  * How long one call may take, including reading the answer. The number is this project's own
@@ -15,14 +15,63 @@ import { SourceUnavailableError } from "@/lib/domain/errors";
  */
 const TIMEOUT_MS = 10_000;
 
+export type Fetch = typeof fetch;
+
 // #region Public API
 
 /**
  * A new time limit for one call, to pass to fetch as `signal`. It covers the whole call: fetch
  * also stops reading the body when the signal is aborted.
  */
-export function callTimeout(): AbortSignal {
-  return AbortSignal.timeout(TIMEOUT_MS);
+export function callTimeout(timeoutMs = TIMEOUT_MS): AbortSignal {
+  return AbortSignal.timeout(timeoutMs);
+}
+
+/**
+ * Calls an open API. Network errors and error statuses become a SourceUnavailableError, and 429
+ * a RateLimitedError with the seconds to wait.
+ */
+export async function sendRequest(
+  fetchFn: Fetch,
+  url: string,
+  source: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetchFn(url, {
+      ...init,
+      signal: init.signal ?? callTimeout(),
+    });
+  } catch (error) {
+    throw new SourceUnavailableError(source, "network", undefined, {
+      cause: error,
+    });
+  }
+
+  if (response.status === 429) {
+    const retryAfter = response.headers.get("Retry-After");
+    throw new RateLimitedError(source, parseRetryAfter(retryAfter, new Date()));
+  }
+  if (!response.ok) {
+    throw new SourceUnavailableError(source, "http", response.status);
+  }
+  return response;
+}
+
+/** Retry-After is either seconds or an HTTP date. Undefined when missing or unreadable. */
+export function parseRetryAfter(
+  value: string | null,
+  now: Date,
+): number | undefined {
+  if (!value) return undefined;
+  // A negative number is not allowed, but Date.parse would read it as a year or a month.
+  if (/^-?\d+$/.test(value)) return Math.max(0, Number(value));
+
+  const waitMs = Date.parse(value) - now.getTime();
+  return Number.isNaN(waitMs)
+    ? undefined
+    : Math.max(0, Math.ceil(waitMs / 1000));
 }
 
 /**

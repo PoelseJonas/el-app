@@ -14,7 +14,7 @@ import {
 import type { ConsumptionSource } from "@/lib/domain/sources";
 import type { DateRange } from "@/lib/domain/types";
 import { DANISH_TIME_ZONE, dayRange } from "@/lib/utils/time";
-import { callTimeout, readJson } from "../api-call";
+import { callTimeout, parseRetryAfter, readJson } from "../api-call";
 import { createBusyPause } from "./busy-pause";
 import { mapConsumption, mapMeteringPoints } from "./mapper";
 import {
@@ -251,18 +251,6 @@ function toDanishDate(instant: Date): string {
     month: "2-digit",
     day: "2-digit",
   }).format(instant);
-}
-
-/** Retry-After is either seconds or an HTTP date. Undefined when missing or unreadable. */
-function parseRetryAfter(value: string | null, now: Date): number | undefined {
-  if (!value) return undefined;
-  // A negative number is not allowed, but Date.parse would read it as a year or a month.
-  if (/^-?\d+$/.test(value)) return Math.max(0, Number(value));
-
-  const waitMs = Date.parse(value) - now.getTime();
-  return Number.isNaN(waitMs)
-    ? undefined
-    : Math.max(0, Math.ceil(waitMs / 1000));
 }
 
 // #endregion
