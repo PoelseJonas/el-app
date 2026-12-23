@@ -7,7 +7,12 @@ import { PageHeader } from "@/components/layout/page-header";
 import { getEnv } from "@/lib/config/env";
 import { getUsagePeriods } from "@/lib/services/get-usage-periods";
 import { consumptionSources } from "@/lib/sources";
-import { cachedCo2Source, cachedPriceSource } from "../cached-sources";
+import {
+  cachedCo2Source,
+  cachedPriceSource,
+  isHistoryLoading,
+} from "../cached-sources";
+import { RefreshWhileLoading } from "../refresh-while-loading";
 import { getSavedConsumptionSource } from "../settings/get-saved-consumption-source";
 
 /** "Forbrug": electricity use, cost and CO2 per hour, day, week and month. */
@@ -34,6 +39,7 @@ export default async function UsagePage() {
       {demoReason && <DemoBanner reason={demoReason} />}
       <PageHeader title={t("title")} />
       <UsageOverview usage={usage} now={now} />
+      {isHistoryLoading() && <RefreshWhileLoading />}
     </>
   );
 }

@@ -17,6 +17,7 @@ vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
 vi.mock("next-intl/server", () => import("@tests/helpers/next-intl-server"));
 vi.mock("@/app/cached-sources", () => ({
   cachedPriceSource: { getPrices: async () => [] },
+  isHistoryLoading: () => false,
   cachedCo2Source: { getCo2: async () => [] },
 }));
 const consumptionSources = vi.hoisted(
