@@ -6,7 +6,7 @@
 
 import { AuthExpiredError, MeterAccessError } from "@/lib/domain/errors";
 import type { ConsumptionSource } from "@/lib/domain/sources";
-import { getElectricityMeters } from "./get-consumption-week";
+import { getElectricityMeters } from "./electricity-meters";
 
 // #region Types
 
