@@ -59,7 +59,7 @@ export function hourlyUsage(
   co2Points: Co2Point[],
 ): HourlyUsage[] {
   const priceByHour = byStart(averagePricesByHour(inCompleteHours(prices)));
-  const co2ByHour = byStart(averageCo2ByHour(inCompleteHours(co2Points)));
+  const co2ByHour = byStart(co2ByCompleteHour(co2Points));
   const hours = days.flatMap((day) => day.hours);
 
   return hours.map((hour) =>
@@ -104,6 +104,11 @@ export function dirtiestHours(
   count: number,
 ): HourlyUsage[] {
   return highestHours(hours, (hour) => hour.co2Gram, count);
+}
+
+/** CO2 per hour for the hours that are fully covered: what hourlyUsage uses, in fewer points. */
+export function co2ByCompleteHour(co2Points: Co2Point[]): Co2Point[] {
+  return averageCo2ByHour(inCompleteHours(co2Points));
 }
 
 // #endregion
