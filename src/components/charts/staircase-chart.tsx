@@ -3,15 +3,11 @@
 // Touch, drag or use the arrow keys to choose a step. Knows nothing about electricity.
 
 import { ChevronsLeftRight } from "lucide-react";
-import {
-  useId,
-  type CSSProperties,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useId, type CSSProperties } from "react";
 import { cn } from "@/lib/utils/cn";
 import { lineLabelPlace } from "./line-label-place";
 import { DRAWING, staircasePaths } from "./staircase-path";
+import { useStepSlider } from "./use-step-slider";
 
 // #region Types
 
@@ -62,43 +58,18 @@ export function StaircaseChart({
   const { line, area } = staircasePaths(levels, baseline);
   const chosen = chosenPart(selected, levels.length);
 
-  function selectAt(event: PointerEvent<HTMLElement>) {
-    const { left, width } = event.currentTarget.getBoundingClientRect();
-    const step = Math.floor(((event.clientX - left) / width) * levels.length);
-    onSelect(clamp(step, 0, lastStep));
-  }
-
-  function handlePointerDown(event: PointerEvent<HTMLElement>) {
-    // Keeps the drag going when the finger leaves the chart.
-    event.currentTarget.setPointerCapture(event.pointerId);
-    selectAt(event);
-  }
-
-  function handlePointerMove(event: PointerEvent<HTMLElement>) {
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) selectAt(event);
-  }
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") return onReset();
-
-    const step = stepForKey(event.key, selected, lastStep);
-    if (step === undefined) return;
-    event.preventDefault();
-    onSelect(step);
-  }
+  const slider = useStepSlider({
+    label,
+    valueText,
+    stepCount: levels.length,
+    selected,
+    onSelect,
+    onReset,
+  });
 
   return (
     <div
-      role="slider"
-      tabIndex={0}
-      aria-label={label}
-      aria-valuemin={1}
-      aria-valuemax={levels.length}
-      aria-valuenow={(selected ?? lastStep) + 1}
-      aria-valuetext={valueText}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onKeyDown={handleKeyDown}
+      {...slider}
       // touch-pan-y: a finger moving up or down still scrolls the page.
       className="cursor-ew-resize touch-pan-y rounded-lg pt-7 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
@@ -250,30 +221,6 @@ function chosenPart(selected: number | undefined, stepCount: number) {
     : { start: selected / stepCount, width: 1 / stepCount };
 }
 
-/** The first press goes to the newest step when none is chosen. */
-function stepForKey(
-  key: string,
-  selected: number | undefined,
-  lastStep: number,
-): number | undefined {
-  switch (key) {
-    case "ArrowLeft":
-    case "ArrowDown":
-      return selected === undefined ? lastStep : Math.max(0, selected - 1);
-    case "ArrowRight":
-    case "ArrowUp":
-      return selected === undefined
-        ? lastStep
-        : Math.min(lastStep, selected + 1);
-    case "Home":
-      return 0;
-    case "End":
-      return lastStep;
-    default:
-      return undefined;
-  }
-}
-
 function isWithin(
   step: number | undefined,
   first: number,
@@ -321,10 +268,6 @@ function lineLabelStyle(
 
 function percent(fraction: number): string {
   return `${Math.round(fraction * 10_000) / 100}%`;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 // #endregion
