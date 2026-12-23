@@ -1,22 +1,38 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PriceSource } from "@/lib/domain/sources";
+import type { Co2Source, PriceSource } from "@/lib/domain/sources";
 import { dayRange, hourStartsIn, monthRange } from "@/lib/utils/time";
 
 // "use cache" does nothing outside Next.js, so these tests see every question to the source.
 vi.mock("next/cache", () => ({ cacheLife: () => undefined }));
 const getPrices = vi.hoisted(() => vi.fn<PriceSource["getPrices"]>());
-vi.mock("@/lib/sources", () => ({ priceSource: { getPrices }, co2Source: {} }));
+const getCo2 = vi.hoisted(() => vi.fn<Co2Source["getCo2"]>());
+vi.mock("@/lib/sources", () => ({
+  priceSource: { getPrices },
+  co2Source: { getCo2 },
+}));
 
 const now = new Date("2026-12-23T08:00:00Z");
 const today = dayRange(now);
 
 /** Loaded anew for each test, because the module remembers failures. */
 let cachedPriceSource: PriceSource;
+let cachedCo2Source: Co2Source;
 
 beforeEach(async () => {
   vi.resetModules();
-  ({ cachedPriceSource } = await import("@/app/cached-sources"));
+  ({ cachedPriceSource, cachedCo2Source } =
+    await import("@/app/cached-sources"));
   vi.useFakeTimers({ now });
+  getCo2.mockReset();
+  getCo2.mockImplementation(async (range, priceArea) =>
+    hourStartsIn(range).map((start) => ({
+      start,
+      intervalLength: "hour",
+      priceArea,
+      co2GramPerKwh: 100,
+      isForecast: false,
+    })),
+  );
   getPrices.mockReset();
   getPrices.mockImplementation(async (range, priceArea) =>
     hourStartsIn(range).map((start) => ({
@@ -114,5 +130,41 @@ describe("cachedPriceSource", () => {
 
     // Assert
     expect(getPrices.mock.calls).toEqual([[tomorrow, "DK2"]]);
+  });
+});
+
+describe("cachedCo2Source", () => {
+  const lastYear = { start: monthRange(now, -13).start, end: today.start };
+  const everything = { start: lastYear.start, end: today.end };
+
+  it("asks the same question for today and for the last year", async () => {
+    // Arrange: a second call to the API within a minute would be refused.
+    const expectedCall = [everything, "DK1"];
+
+    // Act
+    const co2Today = await cachedCo2Source.getCo2(today, "DK1");
+    const co2LastYear = await cachedCo2Source.getCo2(lastYear, "DK1");
+
+    // Assert
+    expect(getCo2.mock.calls).toEqual([expectedCall, expectedCall]);
+    expect(co2Today.map(({ start }) => start)).toEqual(hourStartsIn(today));
+    expect(co2LastYear.map(({ start }) => start)).toEqual(
+      hourStartsIn(lastYear),
+    );
+  });
+
+  it("still has today's CO2 when the year of CO2 fails", async () => {
+    // Arrange
+    const answer = getCo2.getMockImplementation()!;
+    getCo2.mockImplementation(async (range, area) => {
+      if (range.start < today.start) throw new Error("too much");
+      return answer(range, area);
+    });
+
+    // Act
+    const co2 = await cachedCo2Source.getCo2(today, "DK1");
+
+    // Assert
+    expect(co2).toHaveLength(24);
   });
 });
