@@ -55,6 +55,17 @@ export function getOwnUsage(
   });
 }
 
+/**
+ * The months the app shows, up to and including yesterday. One extra month, because the newest
+ * month is not complete until its last day has arrived, and then the 12 months end a month earlier.
+ */
+export function shownPeriod(now: Date): DateRange {
+  return {
+    start: monthRange(now, -(MONTH_COUNT + 1)).start,
+    end: dayRange(now).start,
+  };
+}
+
 // #endregion
 
 // #region Helpers
@@ -66,7 +77,8 @@ async function loadOwnUsage(
   area: PriceArea,
   now: Date,
 ): Promise<OwnUsage | undefined> {
-  const { shown, yearBefore } = periodsToLoad(now);
+  const shown = shownPeriod(now);
+  const yearBefore = monthsBefore(now, shown);
 
   const [shownPoints, olderPoints, prices] = await Promise.all([
     source.getConsumption(shown, meter.id),
@@ -81,17 +93,13 @@ async function loadOwnUsage(
 }
 
 /**
- * The months shown, and the same months the year before to compare them with. Two calls, because
- * Eloverblik gives at most 730 days at a time (docs/datakilder.md).
+ * What the shown months are compared with. A call of its own, because Eloverblik gives at most
+ * 730 days at a time (docs/datakilder.md).
  */
-function periodsToLoad(now: Date) {
-  const firstMonth = monthRange(now, -MONTH_COUNT).start;
+function monthsBefore(now: Date, shown: DateRange): DateRange {
   return {
-    shown: { start: firstMonth, end: dayRange(now).start },
-    yearBefore: {
-      start: monthRange(now, -2 * MONTH_COUNT).start,
-      end: firstMonth,
-    },
+    start: monthRange(now, -(2 * MONTH_COUNT + 1)).start,
+    end: shown.start,
   };
 }
 

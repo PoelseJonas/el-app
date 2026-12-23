@@ -61,18 +61,19 @@ const priceSource: PriceSource = {
 const load = (
   consumptionSource: ConsumptionSource,
   prices: PriceSource = priceSource,
+  loadedAt = now,
 ) =>
   getOwnUsage(
     { consumptionSource, demoSource, priceSource: prices },
     "DK1",
-    now,
+    loadedAt,
   );
 
 /** Fails when asked about the time before the first month shown. */
 const withoutOldData =
   (error: Error): GetConsumption =>
   async (range, meteringPointId) => {
-    if (range.start < monthRange(now, -12).start) throw error;
+    if (range.start < monthRange(now, -13).start) throw error;
     return constantUse(1)(range, meteringPointId);
   };
 
@@ -114,13 +115,35 @@ describe("getOwnUsage", () => {
       .map(([range]): DateRange => range)
       .toSorted((a, b) => a.start.getTime() - b.start.getTime());
     expect(ranges).toEqual([
-      { start: monthRange(now, -24).start, end: monthRange(now, -12).start },
-      { start: monthRange(now, -12).start, end: dayRange(now).start },
+      { start: monthRange(now, -25).start, end: monthRange(now, -13).start },
+      { start: monthRange(now, -13).start, end: dayRange(now).start },
     ]);
     for (const { start, end } of ranges) {
       const days = (end.getTime() - start.getTime()) / MS_PER_DAY;
       expect(days).toBeLessThanOrEqual(730);
     }
+  });
+
+  it("knows all 12 months when the newest month is not complete yet", async () => {
+    // Arrange: New Year's Day, and the use on 31 December has not arrived.
+    const newYear = new Date("2027-01-01T08:00:00Z");
+    const lastDay = dayRange(newYear, -1);
+    const source = fakeSource("eloverblik", async (range, meteringPointId) => {
+      const points = await constantUse(1)(range, meteringPointId);
+      return points.filter(({ start }) => start < lastDay.start);
+    });
+
+    // Act
+    const loaded = await load(source, priceSource, newYear);
+
+    // Assert: December 2025 to November 2026.
+    const usage = loaded.status === "ready" ? loaded.usage.usage : undefined;
+    expect(usage?.months[0]).toEqual({
+      ...monthRange(newYear, -13),
+      consumptionKwh: 744,
+      costDkk: 1488,
+      normalKwh: 744,
+    });
   });
 
   it("asks for prices once", async () => {
@@ -164,8 +187,9 @@ describe("getOwnUsage", () => {
     // Assert
     const usage = loaded.status === "ready" ? loaded.usage.usage : undefined;
     expect(usage?.days.at(-1)?.normalKwh).toBe(24);
-    expect(usage?.months.at(-1)?.consumptionKwh).toBe(720);
-    expect(usage?.months.at(-1)?.normalKwh).toBeUndefined();
+    // October. November last year is one of the months that are loaded anyway.
+    expect(usage?.months.at(-2)?.consumptionKwh).toBe(745);
+    expect(usage?.months.at(-2)?.normalKwh).toBeUndefined();
   });
 
   it("has no usage, rather than 0, when the source has no data", async () => {
