@@ -34,12 +34,17 @@ export function usePeriodNames(now: Date) {
       isYesterday(dayRange(start).start)
         ? t("title.yesterdayHours", { from, to })
         : t("title.dayHours", { day: longDay(start), from, to }),
-    /** "Uge 50" */
+    /** "Uge 50", or "Uge 51, 2025" in another year. */
     week: (weekStart: Date) => {
       const week = weekNumber(weekStart);
-      return isSameTime(weekStart, weekRange(now, -1).start)
-        ? t("title.lastWeek", { week })
-        : t("title.week", { week });
+      if (isSameTime(weekStart, weekRange(now, -1).start)) {
+        return t("title.lastWeek", { week });
+      }
+      // A week belongs to the year its Thursday is in.
+      const thursday = dayRange(weekStart, 3).start;
+      return isThisYear(thursday)
+        ? t("title.week", { week })
+        : t("title.weekInYear", { week, year: yearOf(thursday) });
     },
 
     dayOnAxis: (dayStart: Date) =>

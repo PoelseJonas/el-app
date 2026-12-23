@@ -51,14 +51,18 @@ function ownUsageWith({
   };
 }
 
-function renderCard(usage: OwnUsage, locale: "da" | "en" = "da") {
+function renderCard(
+  usage: OwnUsage,
+  locale: "da" | "en" = "da",
+  shownAt = now,
+) {
   render(
     <NextIntlClientProvider
       locale={locale}
       messages={{ da, en }[locale]}
       timeZone={DANISH_TIME_ZONE}
     >
-      <OwnUsageCard usage={usage} now={now} />
+      <OwnUsageCard usage={usage} now={shownAt} />
     </NextIntlClientProvider>,
   );
 }
@@ -243,6 +247,17 @@ describe("OwnUsageCard", () => {
     expect(shownText()).toBe(
       "Forbrug i december 2025, 15,00 kr., 10 kWh, Som året før, Året før: 10 kWh",
     );
+  });
+
+  it("says which year a week is from when it is not this year", () => {
+    // Arrange: the weeks of 2026, read a month into 2027.
+    renderCard(ownUsageWith(), "da", new Date("2027-01-27T08:00:00Z"));
+
+    // Act
+    openTab("Uger");
+
+    // Assert
+    expect(screen.getByText("Uge 51, 2026")).toBeInTheDocument();
   });
 
   it("shows only kWh, and not 0 kr., when a price is missing", () => {

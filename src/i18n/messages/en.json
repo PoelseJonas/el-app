@@ -41,6 +41,7 @@
       "dayHours": "{day}, {from} to {to}",
       "lastWeek": "Last week, week {week}",
       "week": "Week {week}",
+      "weekInYear": "Week {week}, {year}",
       "month": "Usage in {month}"
     },
     "axis": {

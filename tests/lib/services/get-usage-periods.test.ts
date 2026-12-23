@@ -115,6 +115,24 @@ describe("getUsagePeriods", () => {
     expect(newestDay?.co2Gram).toBeUndefined();
   });
 
+  it("still shows the newest use when the rest of the year fails", async () => {
+    // Arrange
+    const onlyNewest: ConsumptionSource = {
+      ...consumptionSource,
+      getConsumption: async (range, meteringPointId) => {
+        if (range.start < monthRange(now, -3).start) return fail();
+        return getConsumption(range, meteringPointId);
+      },
+    };
+
+    // Act
+    const usage = await loadPeriods({ consumptionSource: onlyNewest });
+
+    // Assert
+    expect(usage?.periods?.days.at(-1)?.consumptionKwh).toBe(24);
+    expect(usage?.periods?.months.at(-1)?.consumptionKwh).toBe(720);
+  });
+
   it("has no periods, rather than zeros, when the meter has no use yet", async () => {
     // Arrange
     const withoutUse = { ...consumptionSource, getConsumption: async () => [] };

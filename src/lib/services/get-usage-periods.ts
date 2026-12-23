@@ -10,6 +10,7 @@ import { getElectricityMeters } from "./electricity-meters";
 import {
   daysIn,
   emptyOnError,
+  shownConsumption,
   shownPeriod,
   type OwnUsageSources,
 } from "./get-own-usage";
@@ -50,7 +51,7 @@ export function getUsagePeriods(
     const period = shownPeriod(now);
     const meterArea = shownMeter.priceArea ?? area;
     const [points, prices, co2] = await Promise.all([
-      source.getConsumption(period, shownMeter.id),
+      shownConsumption(source, shownMeter.id, now),
       emptyOnError(priceSource.getPrices(period, meterArea)),
       emptyOnError(co2Source.getCo2(period, meterArea)),
     ]);

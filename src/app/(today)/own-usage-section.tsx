@@ -12,7 +12,8 @@ import {
 } from "@/lib/services/get-own-usage";
 import type { LoadedUsage } from "@/lib/services/load-usage";
 import { consumptionSources } from "@/lib/sources";
-import { cachedPriceSource } from "../cached-sources";
+import { cachedPriceSource, isHistoryLoading } from "../cached-sources";
+import { RefreshWhileLoading } from "../refresh-while-loading";
 import { getSavedConsumptionSource } from "../settings/get-saved-consumption-source";
 import { RetryButton } from "./retry-button";
 
@@ -26,6 +27,7 @@ export async function OwnUsageSection() {
   return (
     <div className="mb-8">
       <OwnUsageContent loaded={loaded} now={now} />
+      {isHistoryLoading() && <RefreshWhileLoading />}
     </div>
   );
 }
