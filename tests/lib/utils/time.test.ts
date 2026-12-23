@@ -4,10 +4,12 @@ import {
   compareByStart,
   dayRange,
   hourStartsIn,
-  lastFullDays,
   localHour,
   startOfHour,
   startOfMonth,
+  monthRange,
+  weekNumber,
+  weekRange,
   instantsAt,
 } from "@/lib/utils/time";
 
@@ -99,46 +101,6 @@ describe("dayRange (Europe/Copenhagen)", () => {
     // Assert
     expect(tomorrow.start.toISOString()).toBe("2026-10-31T23:00:00.000Z");
     expect(hoursIn(tomorrow)).toBe(24);
-  });
-});
-
-describe("lastFullDays", () => {
-  it("ends with yesterday, oldest day first", () => {
-    // Arrange
-    const now = new Date("2026-10-20T12:00:00Z");
-
-    // Act
-    const days = lastFullDays(now, 7);
-
-    // Assert: 13-19 October, all in Danish summer time (UTC+2).
-    expect(days).toHaveLength(7);
-    expect(days[0].start.toISOString()).toBe("2026-10-12T22:00:00.000Z");
-    expect(days[6].end.toISOString()).toBe("2026-10-19T22:00:00.000Z");
-  });
-
-  it("uses the Danish date just after Danish midnight", () => {
-    // Arrange: 22:30 UTC on 19.10 is 00:30 on 20.10 in Denmark, so 19.10 is a full day.
-    const halfPastMidnight = new Date("2026-10-19T22:30:00Z");
-
-    // Act
-    const [yesterday] = lastFullDays(halfPastMidnight, 1);
-
-    // Assert
-    expect(yesterday.end.toISOString()).toBe("2026-10-19T22:00:00.000Z");
-  });
-
-  it("has no gaps between days across a clock change", () => {
-    // Arrange: 25.10.2026 has 25 hours.
-    const now = new Date("2026-10-28T12:00:00Z");
-
-    // Act
-    const days = lastFullDays(now, 7);
-
-    // Assert
-    expect(days.map(hoursIn)).toEqual([24, 24, 24, 24, 25, 24, 24]);
-    expect(days.slice(1).map((day) => day.start)).toEqual(
-      days.slice(0, -1).map((day) => day.end),
-    );
   });
 });
 
@@ -315,5 +277,88 @@ describe("startOfMonth", () => {
 
     // Assert
     expect(start.toISOString()).toBe(expected);
+  });
+});
+
+describe("weekRange", () => {
+  it.each([
+    ["a Monday", "2026-12-21T12:00:00Z"],
+    // 22:30 UTC on Sunday 27 December is still Sunday in Denmark.
+    ["a Sunday evening", "2026-12-27T22:30:00Z"],
+  ])("goes from Monday to Sunday for %s", (_name, instant) => {
+    // Arrange
+    const date = new Date(instant);
+
+    // Act
+    const week = weekRange(date);
+
+    // Assert
+    expect(week).toEqual({
+      start: new Date("2026-12-20T23:00:00Z"),
+      end: new Date("2026-12-27T23:00:00Z"),
+    });
+  });
+
+  it("is an hour longer the week summer time ends", () => {
+    // Arrange: the clocks go back on Sunday 25 October.
+    const afterwards = new Date("2026-10-28T12:00:00Z");
+
+    // Act
+    const week = weekRange(afterwards, -1);
+
+    // Assert
+    expect(hourStartsIn(week)).toHaveLength(7 * 24 + 1);
+  });
+});
+
+describe("monthRange", () => {
+  it("is the Danish calendar month", () => {
+    // Arrange: starts in summer time (UTC+2) and ends in winter time (UTC+1).
+    const date = new Date("2026-10-15T12:00:00Z");
+
+    // Act
+    const month = monthRange(date);
+
+    // Assert
+    expect(month).toEqual({
+      start: new Date("2026-09-30T22:00:00Z"),
+      end: new Date("2026-10-31T23:00:00Z"),
+    });
+  });
+
+  it("goes back past new year", () => {
+    // Arrange
+    const january = new Date("2026-01-31T12:00:00Z");
+
+    // Act
+    const month = monthRange(january, -12);
+
+    // Assert
+    expect(month).toEqual({
+      start: new Date("2024-12-31T23:00:00Z"),
+      end: new Date("2025-01-31T23:00:00Z"),
+    });
+  });
+});
+
+describe("weekNumber", () => {
+  it.each([
+    ["2026-12-21T12:00:00Z", 52],
+    // 2026 starts on a Thursday, so it has 53 weeks, and week 53 reaches into January.
+    ["2027-01-03T12:00:00Z", 53],
+    ["2027-01-04T12:00:00Z", 1],
+    // Monday 29 December 2025 belongs to the week with 2026's first Thursday.
+    ["2025-12-29T12:00:00Z", 1],
+    // 23:30 UTC on Sunday is Monday in Denmark.
+    ["2026-12-20T23:30:00Z", 52],
+  ])("is right for %s", (instant, expected) => {
+    // Arrange
+    const date = new Date(instant);
+
+    // Act
+    const week = weekNumber(date);
+
+    // Assert
+    expect(week).toBe(expected);
   });
 });

@@ -61,6 +61,57 @@ export function SegmentedControl({
   );
 }
 
+interface ViewSwitchProps<Key extends string> {
+  /** Read by screen readers as the name of the group. */
+  label: string;
+  options: readonly { key: Key; label: string }[];
+  selected: Key;
+  onSelect: (key: Key) => void;
+  className?: string;
+}
+
+/** Looks the same, but only changes what is shown: nothing is saved. All choices are as wide. */
+export function ViewSwitch<Key extends string>({
+  label,
+  options,
+  selected,
+  onSelect,
+  className,
+}: ViewSwitchProps<Key>) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        "grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-muted p-1",
+        className,
+      )}
+    >
+      {options.map((option) => (
+        <button
+          key={option.key}
+          type="button"
+          aria-pressed={option.key === selected}
+          onClick={() => onSelect(option.key)}
+          className={segmentClassName(option.key === selected)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The look of one choice. */
+function segmentClassName(selected: boolean): string {
+  return cn(
+    // As wide as its text needs, so a long name is not covered by the next one.
+    // min-h-11 (2.75rem) is the touch target size from docs/design.md (Fitts' law).
+    "min-h-11 flex-auto rounded-lg px-2 text-subheadline whitespace-nowrap text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
+    selected && "bg-background font-medium text-foreground shadow-sm",
+  );
+}
+
 interface SegmentProps {
   name: string;
   option: SegmentedControlOption;
@@ -76,12 +127,7 @@ function Segment({ name, option, selected }: SegmentProps) {
       value={option.value}
       disabled={option.disabled}
       aria-pressed={selected}
-      className={cn(
-        // As wide as its text needs, so a long name is not covered by the next one.
-        // min-h-11 (2.75rem) is the touch target size from docs/design.md (Fitts' law).
-        "min-h-11 flex-auto rounded-lg px-2 text-subheadline whitespace-nowrap text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
-        selected && "bg-background font-medium text-foreground shadow-sm",
-      )}
+      className={segmentClassName(selected)}
     >
       {option.label}
     </button>

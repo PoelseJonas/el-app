@@ -11,6 +11,8 @@ export const cn = createCn({
       "font-size": [
         {
           text: [
+            "figure",
+            "figure-small",
             "large-title",
             "title-1",
             "title-2",

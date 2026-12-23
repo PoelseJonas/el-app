@@ -15,6 +15,11 @@ import { createDemoConsumptionSource } from "@/lib/sources/demo/demo-consumption
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
 vi.mock("next-intl/server", () => import("@tests/helpers/next-intl-server"));
+vi.mock("@/app/cached-sources", () => ({
+  cachedPriceSource: { getPrices: async () => [] },
+  isHistoryLoading: () => false,
+  cachedCo2Source: { getCo2: async () => [] },
+}));
 const consumptionSources = vi.hoisted(
   (): { eloverblik?: ConsumptionSource; demo?: ConsumptionSource } => ({}),
 );
@@ -80,7 +85,7 @@ describe("UsagePage", () => {
       "Dit token er udløbet eller ugyldigt",
     );
     expect(
-      screen.getByRole("table", { name: "Forbrug pr. dag (kWh)" }),
+      screen.getByRole("slider", { name: "Dit forbrug" }),
     ).toBeInTheDocument();
   });
 
@@ -159,7 +164,7 @@ describe("UsagePage", () => {
 
     // Assert: waiting does not help, and made-up numbers would hide the problem.
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 

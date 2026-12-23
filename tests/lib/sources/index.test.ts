@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseEnv } from "@/lib/config/env";
-import { getConsumptionWeek } from "@/lib/services/get-consumption-week";
+import type { ConsumptionSource } from "@/lib/domain/sources";
 import { chooseConsumptionSource } from "@/lib/services/choose-consumption-source";
 import { createConsumptionSources } from "@/lib/sources";
 import {
@@ -11,6 +11,17 @@ import {
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+const day = {
+  start: new Date("2026-10-26T23:00:00Z"),
+  end: new Date("2026-10-27T23:00:00Z"),
+};
+
+/** Finds the meters and reads the first one. */
+async function readLikeAPage(source: ConsumptionSource) {
+  const [meter] = await source.getMeteringPoints();
+  return source.getConsumption(day, meter.id);
+}
 
 /** Answers like Eloverblik for a customer with one meter that has no consumption yet. */
 async function fakeEloverblikApi(url: string): Promise<Response> {
@@ -94,11 +105,10 @@ describe("createConsumptionSources", () => {
     const env = parseEnv({ ELOVERBLIK_REFRESH_TOKEN: "fake-token" });
     const sources = createConsumptionSources(env);
     const source = chooseConsumptionSource(sources, "eloverblik");
-    const now = new Date("2026-10-28T12:00:00Z");
-    await getConsumptionWeek(source, now);
+    await readLikeAPage(source);
 
     // Act
-    await getConsumptionWeek(source, now);
+    await readLikeAPage(source);
 
     // Assert: token, meters and consumption, once each.
     expect(fetchFn).toHaveBeenCalledTimes(3);

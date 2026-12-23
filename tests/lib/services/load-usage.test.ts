@@ -7,29 +7,32 @@ import {
 } from "@/lib/domain/errors";
 import type { ConsumptionSource } from "@/lib/domain/sources";
 import type { ConsumptionType } from "@/lib/domain/types";
-import { getUsageOverview } from "@/lib/services/get-usage-overview";
-import { hourStartsIn } from "@/lib/utils/time";
+import { getElectricityMeters } from "@/lib/services/electricity-meters";
+import { loadUsage } from "@/lib/services/load-usage";
 
 // #region Test data
 
-const now = new Date("2026-10-20T12:00:00Z");
-const HOURS_IN_WEEK = 7 * 24;
+const hour = {
+  start: new Date("2026-10-20T12:00:00Z"),
+  end: new Date("2026-10-20T13:00:00Z"),
+};
 
-/** A source with the same consumption every hour, so the total shows whose data it is. */
-function fakeSource(id: string, kwhPerHour: number): ConsumptionSource {
+/** A source with one hour of consumption, so the amount shows whose data it is. */
+function fakeSource(id: string, kwh: number): ConsumptionSource {
   return {
     id,
     getMeteringPoints: async () => [
       { id: `${id}-meter`, consumptionType: "electricity", label: id },
     ],
-    getConsumption: async (range, meteringPointId) =>
-      hourStartsIn(range).map((start) => ({
+    getConsumption: async (range, meteringPointId) => [
+      {
         meteringPointId,
-        start,
+        start: range.start,
         intervalLength: "hour",
-        quantity: kwhPerHour,
+        quantity: kwh,
         unit: "kWh",
-      })),
+      },
+    ],
   };
 }
 
@@ -67,21 +70,30 @@ function sourceWithoutAccess(meterTypes: ConsumptionType[]): ConsumptionSource {
   };
 }
 
+/** What a page's own service does: finds the meters, and reads the first one. */
+async function readFirstMeter(source: ConsumptionSource) {
+  const meters = await getElectricityMeters(source);
+  const points = meters[0]
+    ? await source.getConsumption(hour, meters[0].id)
+    : [];
+  return { kwh: points[0]?.quantity, electricityMeterCount: meters.length };
+}
+
 // #endregion
 
-describe("getUsageOverview", () => {
+describe("loadUsage", () => {
   it("shows real data without a demo reason", async () => {
     // Arrange
     const source = realSource();
 
     // Act
-    const usage = await getUsageOverview(source, demoSource(), now);
+    const usage = await loadUsage(source, demoSource(), readFirstMeter);
 
     // Assert
     expect(usage).not.toHaveProperty("demoReason");
     expect(usage).toMatchObject({
       status: "ready",
-      week: { totalKwh: 2 * HOURS_IN_WEEK },
+      usage: { kwh: 2 },
     });
   });
 
@@ -90,7 +102,7 @@ describe("getUsageOverview", () => {
     const demo = demoSource();
 
     // Act
-    const usage = await getUsageOverview(demo, demo, now);
+    const usage = await loadUsage(demo, demo, readFirstMeter);
 
     // Assert
     expect(usage).toMatchObject({ status: "ready", demoReason: "demoSource" });
@@ -101,13 +113,13 @@ describe("getUsageOverview", () => {
     const source = failingSource(new AuthExpiredError("eloverblik/token"));
 
     // Act
-    const usage = await getUsageOverview(source, demoSource(), now);
+    const usage = await loadUsage(source, demoSource(), readFirstMeter);
 
     // Assert
     expect(usage).toMatchObject({
       status: "ready",
       demoReason: "tokenExpired",
-      week: { totalKwh: HOURS_IN_WEEK },
+      usage: { kwh: 1 },
     });
   });
 
@@ -121,7 +133,7 @@ describe("getUsageOverview", () => {
     };
 
     // Act
-    const usage = await getUsageOverview(source, demoSource(), now);
+    const usage = await loadUsage(source, demoSource(), readFirstMeter);
 
     // Assert
     expect(usage).toMatchObject({
@@ -140,9 +152,9 @@ describe("getUsageOverview", () => {
     };
 
     // Act
-    const usage = await getUsageOverview(source, demoSource(), now);
+    const usage = await loadUsage(source, demoSource(), readFirstMeter);
 
-    // Assert: exactly this, so neither an empty week nor demo data.
+    // Assert: exactly this, so neither empty data nor demo data.
     expect(usage).toEqual({ status: "noMeter" });
   });
 
@@ -151,7 +163,7 @@ describe("getUsageOverview", () => {
     const source = sourceWithoutAccess(["electricity"]);
 
     // Act
-    const usage = await getUsageOverview(source, demoSource(), now);
+    const usage = await loadUsage(source, demoSource(), readFirstMeter);
 
     // Assert: exactly this, so neither demo data nor a reason for it.
     expect(usage).toEqual({
@@ -169,7 +181,7 @@ describe("getUsageOverview", () => {
     ]);
 
     // Act
-    const usage = await getUsageOverview(source, demoSource(), now);
+    const usage = await loadUsage(source, demoSource(), readFirstMeter);
 
     // Assert: another meter can belong to another home, so it is never shown in silence.
     // Exactly this, so the metering point IDs are not passed on either.
@@ -191,7 +203,7 @@ describe("getUsageOverview", () => {
     const source = failingSource(error);
 
     // Act
-    const result = getUsageOverview(source, demoSource(), now);
+    const result = loadUsage(source, demoSource(), readFirstMeter);
 
     // Assert
     await expect(result).rejects.toBe(error);

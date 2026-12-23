@@ -2,7 +2,7 @@
   "nav": {
     "label": "Hovedmenu",
     "appName": "El-app",
-    "today": "I dag",
+    "home": "Hjem",
     "usage": "Forbrug",
     "insights": "Indsigt",
     "settings": "Indstillinger"
@@ -24,6 +24,54 @@
     "noHoursLeft": "Der er ikke flere timer i dag.",
     "noData": "Der er ingen priser for i dag endnu. Prøv igen senere."
   },
+  "ownUsage": {
+    "periods": "Vis forbrug for",
+    "chart": "Dit forbrug",
+    "back": "Tilbage",
+    "notEnoughData": "Der er ikke data nok endnu.",
+    "tabs": {
+      "hours": "Timer",
+      "days": "Dage",
+      "weeks": "Uger",
+      "months": "Måneder"
+    },
+    "title": {
+      "yesterday": "Forbrug i går",
+      "yesterdayHours": "I går kl. {from} til {to}",
+      "dayHours": "{day} kl. {from} til {to}",
+      "lastWeek": "Sidste uge, uge {week}",
+      "week": "Uge {week}",
+      "weekInYear": "Uge {week}, {year}",
+      "month": "Forbrug i {month}"
+    },
+    "axis": {
+      "yesterday": "I går",
+      "night": "Nat",
+      "morning": "Morgen",
+      "afternoon": "Eftermiddag",
+      "evening": "Aften"
+    },
+    "line": {
+      "normal": "Normalt",
+      "normalHours": "Normalt: {amount}",
+      "weekday": "Normal {weekday}: {amount}",
+      "week": "Normal uge: {amount}",
+      "lastYear": "Sidste år: {amount}",
+      "yearBefore": "Året før: {amount}"
+    },
+    "comparison": {
+      "less": "{amount} mindre",
+      "more": "{amount} mere",
+      "amountWithShare": "{amount} ({share})",
+      "underOnePercent": "under 1 %",
+      "thanNormal": "end normalt",
+      "thanLastYear": "end sidste år",
+      "thanYearBefore": "end året før",
+      "sameAsNormal": "Som normalt",
+      "sameAsLastYear": "Som sidste år",
+      "sameAsYearBefore": "Som året før"
+    }
+  },
   "levels": {
     "price": {
       "low": "Billig",
@@ -39,23 +87,25 @@
   "usage": {
     "title": "Forbrug",
     "severalMeters": "Viser kun forbrug fra én af dine {count} elmålere.",
-    "totalLabel": "I alt i perioden",
-    "perDay": "Forbrug pr. dag (kWh)",
-    "perHour": "Forbrug pr. time (kWh), {day}",
-    "perHourShort": "kWh pr. time",
-    "dayHeading": "Dag",
-    "hourHeading": "Time",
-    "consumptionHeading": "Forbrug",
-    "hoursPerDay": "Timer for hver dag",
     "missing": "Mangler",
-    "missingHours": "{count, plural, one {Mangler # time} other {Mangler # timer}}",
-    "missingHoursTotal": "{count, plural, one {# time mangler og er ikke talt med.} other {# timer mangler og er ikke talt med.}}",
-    "incompleteNote": "Svagere søjler er dage, hvor der mangler timer.",
-    "dayNoData": "Der er ingen data for denne dag endnu.",
+    "unitSwitch": "Vis søjlerne i",
+    "units": {
+      "consumption": "kWh",
+      "cost": "kr.",
+      "co2": "CO2"
+    },
+    "twoAmounts": "{first} og {second}",
+    "showWholeDay": "Vis hele dagen",
+    "spotPriceOnly": "Kr. er kun spotpris, uden afgifter, nettarif og moms.",
+    "notes": {
+      "missingHours": "{count, plural, one {Mangler # time.} other {Mangler # timer.}}",
+      "missingPrice": "{count, plural, one {Pris mangler for # time.} other {Pris mangler for # timer.}}",
+      "missingCo2": "{count, plural, one {CO2 mangler for # time.} other {CO2 mangler for # timer.}}",
+      "forecastCo2": "{count, plural, one {CO2 er en prognose for # time.} other {CO2 er en prognose for # timer.}}"
+    },
     "delayNote": "Forbrug kommer 1-2 dage forsinket.",
     "empty": {
-      "title": "Intet forbrug endnu",
-      "text": "Der er ingen data for de sidste 7 dage. Forbrug kommer 1-2 dage forsinket."
+      "title": "Intet forbrug endnu"
     },
     "error": {
       "title": "Dit forbrug kunne ikke hentes",
@@ -128,7 +178,11 @@
   "units": {
     "dkkPerKwh": "kr./kWh",
     "gramCo2PerKwh": "g CO2/kWh",
-    "kwh": "{value} kWh"
+    "kwh": "{value} kWh",
+    "dkk": "kr.",
+    "kwhUnit": "kWh",
+    "gramCo2": "g CO2",
+    "kgCo2": "kg CO2"
   },
   "errors": {
     "sourceUnavailable": "Priser og CO2 kunne ikke hentes lige nu.",

@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { AuthExpiredError } from "@/lib/domain/errors";
 import type { ConsumptionSource } from "@/lib/domain/sources";
 import type { ConsumptionPoint } from "@/lib/domain/types";
-import { getConsumptionWeek } from "@/lib/services/get-consumption-week";
 import { cacheInMemory } from "@/lib/sources/cache-in-memory";
 
 // #region Test data
@@ -16,6 +15,12 @@ const tuesday = {
   end: new Date("2026-10-27T23:00:00Z"),
 };
 const MS_PER_MINUTE = 60_000;
+
+/** Finds the meters and reads the first one. */
+async function readLikeAPage(source: ConsumptionSource) {
+  const [meter] = await source.getMeteringPoints();
+  return source.getConsumption(monday, meter.id);
+}
 
 /** A new source for each test, which counts its calls. */
 function fakeSource() {
@@ -112,11 +117,11 @@ describe("cacheInMemory", () => {
     ]);
     const clock = fakeClock();
     const cached = cacheInMemory(source, clock.now);
-    await getConsumptionWeek(cached, clock.now());
+    await readLikeAPage(cached);
     clock.wait(59);
 
     // Act
-    await getConsumptionWeek(cached, clock.now());
+    await readLikeAPage(cached);
 
     // Assert
     expect(source.getMeteringPoints).toHaveBeenCalledOnce();
