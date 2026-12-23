@@ -114,8 +114,8 @@ export function buildDatasetUrl(
 // #region Fetching
 
 /**
- * Fetches one dataset and validates it. Callers get typed data or a SourceUnavailableError,
- * never a raw network error or unchecked JSON.
+ * Fetches one dataset and validates it. Callers get typed data, a RateLimitedError (429) or a
+ * SourceUnavailableError, never a raw network error or unchecked JSON.
  */
 async function fetchDataset<T>(
   { fetch: fetchFn = fetch, baseUrl = DEFAULT_BASE_URL }: EnergiDataOptions,
