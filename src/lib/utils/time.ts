@@ -40,6 +40,12 @@ export function lastFullDays(now: Date, count: number): DateRange[] {
   );
 }
 
+/** Local midnight on the 1st of the calendar month containing `instant`. */
+export function startOfMonth(instant: Date, timeZone = DANISH_TIME_ZONE): Date {
+  const { year, month } = localDate(instant, timeZone);
+  return localMidnight(year, month, 1, timeZone);
+}
+
 /**
  * Start of the clock hour containing `instant`. Rounding in UTC gives the local hour too,
  * because Danish time is always a whole number of hours from UTC.
@@ -132,12 +138,7 @@ function existsInCalendar(clockTime: ClockTime): boolean {
 
 /** The calendar date at `instant` in `timeZone`. Month is 1-12. */
 function localDate(instant: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(instant);
+  const parts = dateFormat(timeZone).formatToParts(instant);
 
   const partAsNumber = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((part) => part.type === type)?.value);
@@ -147,6 +148,23 @@ function localDate(instant: Date, timeZone: string) {
     month: partAsNumber("month"),
     day: partAsNumber("day"),
   };
+}
+
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** Kept for the same reason as in offsetFormat: a year of hours needs thousands of dates. */
+function dateFormat(timeZone: string): Intl.DateTimeFormat {
+  const known = dateFormats.get(timeZone);
+  if (known) return known;
+
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  });
+  dateFormats.set(timeZone, format);
+  return format;
 }
 
 /**

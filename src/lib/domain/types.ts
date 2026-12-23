@@ -61,3 +61,21 @@ export interface ConsumptionPoint {
   quantity: number;
   unit: ConsumptionUnit;
 }
+
+/**
+ * Electricity use, price and CO2 for one hour. Calculated, never stored. A value that is not
+ * known is left out, never 0. An hour can miss its price but still have its CO2.
+ */
+export interface HourlyUsage {
+  start: Date;
+  consumptionKwh?: number;
+  /** Spot price only, until tariffs, taxes and VAT are added in phase 4. Can be negative. */
+  priceDkkPerKwh?: number;
+  /** consumptionKwh × priceDkkPerKwh. Left out when either is. */
+  costDkk?: number;
+  co2GramPerKwh?: number;
+  /** consumptionKwh × co2GramPerKwh. Left out when either is. */
+  co2Gram?: number;
+  /** True if any of the hour's CO2 values is a forecast. Left out when co2GramPerKwh is. */
+  isCo2Forecast?: boolean;
+}

@@ -7,6 +7,7 @@ import {
   lastFullDays,
   localHour,
   startOfHour,
+  startOfMonth,
   instantsAt,
 } from "@/lib/utils/time";
 
@@ -286,5 +287,33 @@ describe("instantsAt", () => {
 
     // Assert
     expect(instants.map((instant) => instant.toISOString())).toEqual(expected);
+  });
+});
+
+describe("startOfMonth", () => {
+  it.each([
+    ["in winter time", "2026-12-23T12:00:00Z", "2026-11-30T23:00:00.000Z"],
+    ["in summer time", "2026-07-15T12:00:00Z", "2026-06-30T22:00:00.000Z"],
+    // October starts in summer time and ends in winter time.
+    [
+      "after the clocks change",
+      "2026-10-31T12:00:00Z",
+      "2026-09-30T22:00:00.000Z",
+    ],
+    // 23:30 UTC on 31 December is 00:30 on 1 January in Denmark.
+    [
+      "just after Danish new year",
+      "2026-12-31T23:30:00Z",
+      "2026-12-31T23:00:00.000Z",
+    ],
+  ])("is Danish midnight on the 1st %s", (_name, instant, expected) => {
+    // Arrange
+    const date = new Date(instant);
+
+    // Act
+    const start = startOfMonth(date);
+
+    // Assert
+    expect(start.toISOString()).toBe(expected);
   });
 });

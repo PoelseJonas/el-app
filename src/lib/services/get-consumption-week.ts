@@ -3,7 +3,7 @@
 
 import {
   consumptionByDay,
-  sumKwh,
+  sumKnown,
   type ConsumptionDay,
 } from "@/lib/calc/consumption";
 import type { ConsumptionSource } from "@/lib/domain/sources";
@@ -52,7 +52,7 @@ export async function getConsumptionWeek(
   return {
     period,
     days,
-    totalKwh: sumKwh(days.map((day) => day.totalKwh)),
+    totalKwh: sumKnown(days.map((day) => day.totalKwh)),
     missingHourCount: days.reduce(
       (total, day) => total + day.missingHourCount,
       0,

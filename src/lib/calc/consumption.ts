@@ -46,11 +46,40 @@ export function consumptionByDay(
   return days.map((day) => toConsumptionDay(day, pointsByHour));
 }
 
-/** Sum in kWh of the values that exist, or undefined when there are none. */
-export function sumKwh(values: (number | undefined)[]): number | undefined {
+/** Sum of the values that exist, in their own unit, or undefined when there are none. */
+export function sumKnown(values: (number | undefined)[]): number | undefined {
   const measured = values.filter((value) => value !== undefined);
   if (measured.length === 0) return undefined;
   return measured.reduce((total, value) => total + value, 0);
+}
+
+const MS_PER_MINUTE = 60_000;
+
+/** How much of an hour each interval covers. Days and months cannot be split into hours. */
+const MINUTES_COVERED: Partial<Record<IntervalLength, number>> = {
+  "5min": 5,
+  "15min": 15,
+  hour: 60,
+};
+
+/**
+ * True if each point starts where the one before ended, from the start of the hour to its end.
+ * Also used for prices and CO2, so all three follow the same rule for a complete hour.
+ */
+export function coversHourOnce(
+  hourStart: Date,
+  points: { start: Date; intervalLength: IntervalLength }[],
+): boolean {
+  let coveredUntil = hourStart.getTime();
+
+  for (const point of points.toSorted(compareByStart)) {
+    const minutes = MINUTES_COVERED[point.intervalLength];
+    if (minutes === undefined) return false;
+    if (point.start.getTime() !== coveredUntil) return false;
+    coveredUntil += minutes * MS_PER_MINUTE;
+  }
+
+  return coveredUntil === addHour(hourStart).getTime();
 }
 
 // #endregion
@@ -79,7 +108,7 @@ function toConsumptionDay(
   return {
     start: day.start,
     hours,
-    totalKwh: sumKwh(hours.map((hour) => hour.consumptionKwh)),
+    totalKwh: sumKnown(hours.map((hour) => hour.consumptionKwh)),
     missingHourCount: hours.filter(isMissing).length,
   };
 }
@@ -87,15 +116,6 @@ function toConsumptionDay(
 function isMissing(hour: ConsumptionHour): boolean {
   return hour.consumptionKwh === undefined;
 }
-
-const MS_PER_MINUTE = 60_000;
-
-/** How much of an hour each interval covers. Days and months cannot be split into hours. */
-const MINUTES_COVERED: Partial<Record<IntervalLength, number>> = {
-  "5min": 5,
-  "15min": 15,
-  hour: 60,
-};
 
 /**
  * The hour's consumption, or undefined unless its points cover the whole hour exactly once.
@@ -106,21 +126,7 @@ function hourConsumption(
   points: ConsumptionPoint[],
 ): number | undefined {
   if (!coversHourOnce(hourStart, points)) return undefined;
-  return sumKwh(points.map((point) => point.quantity));
-}
-
-/** True if each point starts where the one before ended, from the start of the hour to its end. */
-function coversHourOnce(hourStart: Date, points: ConsumptionPoint[]): boolean {
-  let coveredUntil = hourStart.getTime();
-
-  for (const point of points.toSorted(compareByStart)) {
-    const minutes = MINUTES_COVERED[point.intervalLength];
-    if (minutes === undefined) return false;
-    if (point.start.getTime() !== coveredUntil) return false;
-    coveredUntil += minutes * MS_PER_MINUTE;
-  }
-
-  return coveredUntil === addHour(hourStart).getTime();
+  return sumKnown(points.map((point) => point.quantity));
 }
 
 // #endregion
