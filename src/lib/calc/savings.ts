@@ -1,19 +1,27 @@
-// "You would have saved this much if you had moved X % of your consumption to the cheapest hours."
-// Method: the same share of every hour is moved to the cheapest hour of the same Danish day.
-// It ignores how much electricity one hour can realistically hold, so expect a lower real saving.
+// "Had you used the electricity from your 3 most expensive hours in the 3 cheapest instead, you
+// would have saved this much." Calculated for each Danish day on its own (docs/decisions.md).
 
+import { lowestHours } from "@/lib/calc/best-hours";
 import { sumKnown } from "@/lib/calc/consumption";
+import { mean } from "@/lib/calc/hourly";
+import { mostExpensiveHours } from "@/lib/calc/hourly-usage";
 import type { HourlyUsage } from "@/lib/domain/types";
-import { dayRange } from "@/lib/utils/time";
+import { compareByStart, dayRange } from "@/lib/utils/time";
 
 // #region Types
 
-export interface Savings {
-  /** Left out when every hour is skipped. */
+export interface DaySavings {
+  /** Danish midnight. */
+  start: Date;
+  /** Never negative. Left out when too few hours are known to pick the hours below. */
   savedDkk?: number;
-  /** Includes what was already in the cheapest hour. Left out when every hour is skipped. */
+  /** Only what is cheaper to move, so it can be less than `expensiveHours` used. */
   movedKwh?: number;
-  /** Hours not included, because their consumption or price is missing. */
+  /** The hours with the highest cost, highest first. Empty when too few hours are known. */
+  expensiveHours: HourlyUsage[];
+  /** The hours with the lowest price, in time order. Empty when too few hours are known. */
+  cheapHours: HourlyUsage[];
+  /** Hours whose cost is not known, because the consumption or the price is missing. */
   skippedHourCount: number;
 }
 
@@ -21,34 +29,70 @@ export interface Savings {
 
 // #region Public API
 
-/**
- * What it would have saved (DKK) to use `shareToMove` (0 to 1, so 0.2 is 20 %) of every hour's
- * consumption (kWh) in the cheapest hour of the same Danish day instead.
- * Throws a RangeError when `shareToMove` is outside 0 to 1.
- */
-export function savingsFromMoving(
-  hours: HourlyUsage[],
-  shareToMove: number,
-): Savings {
-  assertShare(shareToMove);
+/** How many expensive hours are moved, and how many cheap hours they are split equally between. */
+const HOURS_TO_MOVE = 3;
 
-  const hoursByDay = Map.groupBy(hours, (hour) =>
+/** What moving the most expensive hours would have saved (DKK), per Danish day in time order. */
+export function savingsByDay(hours: HourlyUsage[]): DaySavings[] {
+  // A Map keeps insertion order, so sorting the hours first gives sorted days.
+  const hoursByDay = Map.groupBy(hours.toSorted(compareByStart), (hour) =>
     dayRange(hour.start).start.getTime(),
   );
-  const moves = [...hoursByDay.values()].flatMap((hoursOfDay) =>
-    moveToCheapestHour(hoursOfDay, shareToMove),
+  return [...hoursByDay].map(([start, hoursOfDay]) =>
+    toDaySavings(new Date(start), hoursOfDay),
   );
-
-  return {
-    savedDkk: sumKnown(moves.map((move) => move.savedDkk)),
-    movedKwh: sumKnown(moves.map((move) => move.movedKwh)),
-    skippedHourCount: hours.length - moves.length,
-  };
 }
 
 // #endregion
 
 // #region Helpers
+
+type PricedHour = HourlyUsage & { priceDkkPerKwh: number };
+type CompleteHour = PricedHour & { consumptionKwh: number };
+
+function hasPrice(hour: HourlyUsage): hour is PricedHour {
+  return hour.priceDkkPerKwh !== undefined;
+}
+
+function isComplete(hour: HourlyUsage): hour is CompleteHour {
+  return hasPrice(hour) && hour.consumptionKwh !== undefined;
+}
+
+function toDaySavings(start: Date, hoursOfDay: HourlyUsage[]): DaySavings {
+  const completeHours = hoursOfDay.filter(isComplete);
+  const skippedHourCount = hoursOfDay.length - completeHours.length;
+
+  const expensiveHours = mostExpensiveHours(completeHours, HOURS_TO_MOVE);
+  const cheapHours = cheapestHoursExcept(expensiveHours, hoursOfDay);
+
+  const hasEnoughHours =
+    expensiveHours.length === HOURS_TO_MOVE &&
+    cheapHours.length === HOURS_TO_MOVE;
+  if (!hasEnoughHours) {
+    return { start, expensiveHours: [], cheapHours: [], skippedHourCount };
+  }
+
+  const moves = movesThatSave(expensiveHours, cheapHours);
+  return {
+    start,
+    savedDkk: sumKnown(moves.map((move) => move.savedDkk)) ?? 0,
+    movedKwh: sumKnown(moves.map((move) => move.movedKwh)) ?? 0,
+    expensiveHours,
+    cheapHours,
+    skippedHourCount,
+  };
+}
+
+/** Also hours without consumption data: electricity could still have been used in them. */
+function cheapestHoursExcept(
+  expensiveHours: HourlyUsage[],
+  hoursOfDay: HourlyUsage[],
+): PricedHour[] {
+  const otherHours = hoursOfDay
+    .filter(hasPrice)
+    .filter((hour) => !expensiveHours.includes(hour));
+  return lowestHours(otherHours, (hour) => hour.priceDkkPerKwh, HOURS_TO_MOVE);
+}
 
 /** What is moved away from one hour, and what that saves. */
 interface Move {
@@ -56,37 +100,26 @@ interface Move {
   savedDkk: number;
 }
 
-/** Written so NaN is rejected too. */
-function assertShare(shareToMove: number): void {
-  const isShare = shareToMove >= 0 && shareToMove <= 1;
-  if (!isShare) {
-    throw new RangeError(`shareToMove must be 0 to 1, got ${shareToMove}`);
-  }
-}
-
-/** One move for each hour of the day that has both consumption and price. */
-function moveToCheapestHour(
-  hoursOfDay: HourlyUsage[],
-  shareToMove: number,
+/** An expensive hour can have a low price (a car charging at night). Then it stays. */
+function movesThatSave(
+  expensiveHours: CompleteHour[],
+  cheapHours: PricedHour[],
 ): Move[] {
-  const cheapestPrice = lowestPrice(hoursOfDay);
   const moves: Move[] = [];
 
-  for (const { consumptionKwh, priceDkkPerKwh } of hoursOfDay) {
-    if (consumptionKwh === undefined || priceDkkPerKwh === undefined) continue;
-    const movedKwh = consumptionKwh * shareToMove;
-    const savedDkk = movedKwh * (priceDkkPerKwh - cheapestPrice);
-    moves.push({ movedKwh, savedDkk });
+  for (const { consumptionKwh, priceDkkPerKwh } of expensiveHours) {
+    // The mean of the differences, not the difference from the mean: that one can be a tiny
+    // rounding error instead of 0 when the prices are equal.
+    const savedDkkPerKwh = mean(
+      cheapHours.map((cheap) => priceDkkPerKwh - cheap.priceDkkPerKwh),
+    );
+    if (savedDkkPerKwh <= 0) continue;
+    moves.push({
+      movedKwh: consumptionKwh,
+      savedDkk: consumptionKwh * savedDkkPerKwh,
+    });
   }
   return moves;
-}
-
-/** In DKK/kWh. Also looks at hours without consumption data: they could still be moved to. */
-function lowestPrice(hours: HourlyUsage[]): number {
-  const prices = hours
-    .map((hour) => hour.priceDkkPerKwh)
-    .filter((price) => price !== undefined);
-  return Math.min(...prices);
 }
 
 // #endregion
