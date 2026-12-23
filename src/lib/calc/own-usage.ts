@@ -79,15 +79,18 @@ export function ownUsage(
     days: periodSteps(dayAt, newestDay, DAY_COUNT, sumOf, {
       offsets: weeksBefore(DAYS_PER_WEEK),
       minimum: MIN_WEEKS_IN_NORMAL,
+      isSameLength: true,
     }),
     weeks: periodSteps(weekAt, newestComplete(weekAt), WEEK_COUNT, sumOf, {
       offsets: weeksBefore(1),
       minimum: MIN_WEEKS_IN_NORMAL,
+      isSameLength: true,
     }),
     // The same month last year.
     months: periodSteps(monthAt, newestComplete(monthAt), MONTH_COUNT, sumOf, {
       offsets: [-12],
       minimum: 1,
+      isSameLength: false,
     }),
   };
 }
@@ -107,6 +110,11 @@ interface NormalRule {
   /** Counted from the period itself, in periods of the same length. */
   offsets: number[];
   minimum: number;
+  /**
+   * Periods that are equally long except when summer time starts or ends, so "normal" is adjusted
+   * to the hours of the period itself. Not months: "last year" is what was really used then.
+   */
+  isSameLength: boolean;
 }
 
 /** The 4 weeks before, for a view with this many periods in a week. */
@@ -133,13 +141,18 @@ function periodSteps(
   );
   return offsets.map((offset) => {
     const range = rangeAt(offset);
-    const earlierSums = normal.offsets.map(
-      (back) => sumOf(hourStartsIn(rangeAt(offset + back))).consumptionKwh,
-    );
+    const hourStarts = hourStartsIn(range);
+    const earlierUse = normal.offsets.map((back) => {
+      const earlier = hourStartsIn(rangeAt(offset + back));
+      const { consumptionKwh } = sumOf(earlier);
+      return normal.isSameLength
+        ? perHours(hourStarts.length, consumptionKwh, earlier.length)
+        : consumptionKwh;
+    });
     return {
       ...range,
-      ...sumOf(hourStartsIn(range)),
-      normalKwh: meanOfKnown(earlierSums, normal.minimum),
+      ...sumOf(hourStarts),
+      normalKwh: meanOfKnown(earlierUse, normal.minimum),
     };
   });
 }
@@ -161,7 +174,13 @@ function hourSteps(
     end: steps[index + 1]?.[0] ?? day.end,
     ...sumOf(hourStarts),
     normalKwh: meanOfKnown(
-      earlierDays.map((earlier) => sumOf(earlier[index]).consumptionKwh),
+      earlierDays.map((earlier) =>
+        perHours(
+          hourStarts.length,
+          sumOf(earlier[index]).consumptionKwh,
+          earlier[index].length,
+        ),
+      ),
       MIN_WEEKS_IN_NORMAL,
     ),
   }));
@@ -209,6 +228,15 @@ function createSum(hours: HourlyUsage[]): SumOf {
       costDkk: sum.hoursWithoutCost === 0 ? sum.costDkk : undefined,
     };
   };
+}
+
+/** The same use per hour, but in `hours` hours instead of `usedInHours`. */
+function perHours(
+  hours: number,
+  kwh: number | undefined,
+  usedInHours: number,
+): number | undefined {
+  return kwh === undefined ? undefined : kwh * (hours / usedInHours);
 }
 
 function meanOfKnown(

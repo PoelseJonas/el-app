@@ -201,12 +201,14 @@ describe("ownUsage", () => {
       // Act
       const usage = ownUsage(hours, dayAfter);
 
-      // Assert: the days before were ordinary, so normal is 3 hours.
+      // Assert: 1 kWh in every hour is always normal, also when there are more or fewer hours.
       expect(usage?.hours).toHaveLength(8);
       expect(usage?.hours[0].consumptionKwh).toBe(firstStepHours);
-      expect(usage?.hours[0].normalKwh).toBe(3);
+      expect(usage?.hours[0].normalKwh).toBe(firstStepHours);
       expect(usage?.hours[1].consumptionKwh).toBe(3);
-      expect(usage?.days[6].consumptionKwh).toBe(24 + firstStepHours - 3);
+      const dayHours = 24 + firstStepHours - 3;
+      expect(usage?.days[6].consumptionKwh).toBe(dayHours);
+      expect(usage?.days[6].normalKwh).toBe(dayHours);
     },
   );
 
