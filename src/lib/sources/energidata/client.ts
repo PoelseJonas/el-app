@@ -4,9 +4,8 @@
 
 import type { Co2Source, PriceSource } from "@/lib/domain/sources";
 import type { DateRange, PriceArea } from "@/lib/domain/types";
-import { SourceUnavailableError } from "@/lib/domain/errors";
 import type { z } from "zod";
-import { callTimeout, readJson } from "../api-call";
+import { readJson, sendRequest, type Fetch } from "../api-call";
 import {
   mapCo2Emissions,
   mapDayAheadPrices,
@@ -19,7 +18,7 @@ import {
 
 // #region Types and settings
 
-export type Fetch = typeof fetch;
+export type { Fetch };
 
 /**
  * Both can be swapped, so tests never call the real API: unit tests pass a fake `fetch`,
@@ -37,7 +36,7 @@ interface Query {
   area: PriceArea;
 }
 
-const DEFAULT_BASE_URL = "https://api.energidataservice.dk";
+export const DEFAULT_BASE_URL = "https://api.energidataservice.dk";
 
 /** The UTC time column of each dataset, used for sorting. */
 const TIME_COLUMNS = {
@@ -115,8 +114,8 @@ export function buildDatasetUrl(
 // #region Fetching
 
 /**
- * Fetches one dataset and validates it. Callers get typed data or a SourceUnavailableError,
- * never a raw network error or unchecked JSON.
+ * Fetches one dataset and validates it. Callers get typed data, a RateLimitedError (429) or a
+ * SourceUnavailableError, never a raw network error or unchecked JSON.
  */
 async function fetchDataset<T>(
   { fetch: fetchFn = fetch, baseUrl = DEFAULT_BASE_URL }: EnergiDataOptions,
@@ -127,29 +126,8 @@ async function fetchDataset<T>(
   const source = `energidata/${dataset}`;
   const url = buildDatasetUrl(baseUrl, dataset, query);
 
-  const response = await request(fetchFn, url, source);
+  const response = await sendRequest(fetchFn, url, source);
   return readJson(response, schema, source);
-}
-
-/** Calls the API. Network errors and error statuses become a SourceUnavailableError. */
-async function request(
-  fetchFn: Fetch,
-  url: string,
-  source: string,
-): Promise<Response> {
-  let response: Response;
-  try {
-    response = await fetchFn(url, { signal: callTimeout() });
-  } catch (error) {
-    throw new SourceUnavailableError(source, "network", undefined, {
-      cause: error,
-    });
-  }
-
-  if (!response.ok) {
-    throw new SourceUnavailableError(source, "http", response.status);
-  }
-  return response;
 }
 
 /** "2026-10-28T23:00" in UTC: the format the API takes for `start` and `end`. */

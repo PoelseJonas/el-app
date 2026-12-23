@@ -33,3 +33,31 @@ export const co2EmissionsResponseSchema = z.object({
   ),
 });
 export type Co2EmissionsResponse = z.infer<typeof co2EmissionsResponseSchema>;
+
+/**
+ * PrivateConsumptionHeatingMonth: kWh per municipality, housing and heating category per month.
+ * "Ukendt" and "-" are where Energinet has merged categories to protect private data. The metadata
+ * does not mention "-", but it is in the data. A new category must be looked at, so it is refused.
+ */
+export const municipalityConsumptionResponseSchema = z.object({
+  records: z.array(
+    z.object({
+      // The first day of the month in Danish time.
+      Month: z.iso.datetime({ local: true }),
+      MunicipalityCode: z.number().int(),
+      Municipality: z.string(),
+      HousingCategory: z.enum([
+        "Parcel- og rækkehuse",
+        "Etageejendom",
+        "Fritidshuse",
+        "Andet",
+        "Ukendt",
+      ]),
+      HeatingCategory: z.enum(["Elvarme eller varmepumpe", "Andet", "-"]),
+      ConsumptionkWh: z.number().nonnegative(),
+    }),
+  ),
+});
+export type MunicipalityConsumptionResponse = z.infer<
+  typeof municipalityConsumptionResponseSchema
+>;
