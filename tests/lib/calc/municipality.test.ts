@@ -99,6 +99,40 @@ describe("averageKwhPerHome", () => {
     // Assert
     expect(average).toBeUndefined();
   });
+
+  it.each([
+    ["no value for apartments", "apartment", undefined],
+    ["a value for houses", "house", 100],
+  ] as const)(
+    "gives %s with electric heating",
+    (_name, dwellingType, expected) => {
+      // Arrange: both the consumption and the number of homes are known.
+      const kind: HomeKind = {
+        ...apartment,
+        dwellingType,
+        heating: "electric",
+      };
+      const consumption = [
+        {
+          ...november,
+          groups: [
+            { dwellingType, heating: kind.heating, consumptionKwh: 50_000 },
+          ],
+        },
+      ];
+
+      // Act
+      const average = averageKwhPerHome(
+        consumption,
+        [homes(500, kind)],
+        kind,
+        "2026-11",
+      );
+
+      // Assert
+      expect(average).toBe(expected);
+    },
+  );
 });
 
 describe("latestFullMonth", () => {

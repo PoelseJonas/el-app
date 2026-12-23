@@ -21,7 +21,7 @@ export interface HomeKind extends HomeGroup {
 
 /**
  * Average kWh per home in `month`: the group's total divided by its number of homes. Undefined
- * when the month, the municipality or the group is unknown.
+ * when the month, the municipality or the group is unknown, and for apartments with electric heating.
  */
 export function averageKwhPerHome(
   consumption: MunicipalityConsumption[],
@@ -29,6 +29,8 @@ export function averageKwhPerHome(
   home: HomeKind,
   month: CalendarMonth,
 ): number | undefined {
+  if (isTooUncertain(home)) return undefined;
+
   const total = consumption
     .find((entry) => isSameMunicipality(entry, home) && entry.month === month)
     ?.groups.find((group) => isSameGroup(group, home));
@@ -62,6 +64,14 @@ export function latestFullMonth(
 // #endregion
 
 // #region Helpers
+
+/**
+ * Apartments with electric heating or a heat pump: many municipalities have under 100 of them, and
+ * the average swung from 145 to 787 kWh in November 2026. The owner's choice is to show nothing.
+ */
+function isTooUncertain({ dwellingType, heating }: HomeGroup): boolean {
+  return dwellingType === "apartment" && heating === "electric";
+}
 
 function isSameMunicipality(
   a: { municipalityCode: string },
