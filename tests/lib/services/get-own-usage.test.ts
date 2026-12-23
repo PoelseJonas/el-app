@@ -69,11 +69,11 @@ const load = (
     loadedAt,
   );
 
-/** Fails when asked about the time before the first month shown. */
+/** Fails when asked about the time before `firstMonth`, counted from this month. */
 const withoutOldData =
-  (error: Error): GetConsumption =>
+  (error: Error, firstMonth = -13): GetConsumption =>
   async (range, meteringPointId) => {
-    if (range.start < monthRange(now, -13).start) throw error;
+    if (range.start < monthRange(now, firstMonth).start) throw error;
     return constantUse(1)(range, meteringPointId);
   };
 
@@ -116,7 +116,8 @@ describe("getOwnUsage", () => {
       .toSorted((a, b) => a.start.getTime() - b.start.getTime());
     expect(ranges).toEqual([
       { start: monthRange(now, -25).start, end: monthRange(now, -13).start },
-      { start: monthRange(now, -13).start, end: dayRange(now).start },
+      { start: monthRange(now, -13).start, end: monthRange(now, -3).start },
+      { start: monthRange(now, -3).start, end: dayRange(now).start },
     ]);
     for (const { start, end } of ranges) {
       const days = (end.getTime() - start.getTime()) / MS_PER_DAY;
@@ -190,6 +191,23 @@ describe("getOwnUsage", () => {
     // October. November last year is one of the months that are loaded anyway.
     expect(usage?.months.at(-2)?.consumptionKwh).toBe(745);
     expect(usage?.months.at(-2)?.normalKwh).toBeUndefined();
+  });
+
+  it("still shows the newest days and weeks when the rest of the year fails", async () => {
+    // Arrange: for example because Eloverblik is too slow with a whole year.
+    const error = new SourceUnavailableError("eloverblik", "network");
+    const source = fakeSource("eloverblik", withoutOldData(error, -3));
+
+    // Act
+    const loaded = await load(source);
+
+    // Assert
+    const usage = loaded.status === "ready" ? loaded.usage.usage : undefined;
+    expect(usage?.days.at(-1)?.consumptionKwh).toBe(24);
+    expect(usage?.weeks.at(-1)?.consumptionKwh).toBe(168);
+    expect(usage?.months.at(-1)?.consumptionKwh).toBe(720);
+    // A month without data is unknown, never 0.
+    expect(usage?.months.map((month) => month.consumptionKwh)).not.toContain(0);
   });
 
   it("has no usage, rather than 0, when the source has no data", async () => {

@@ -66,6 +66,28 @@ export function shownPeriod(now: Date): DateRange {
   };
 }
 
+/**
+ * The use in `shownPeriod`. The newest months are a call of their own, so the days and weeks can be
+ * shown even if the rest of the year fails.
+ */
+export async function shownConsumption(
+  source: ConsumptionSource,
+  meteringPointId: string,
+  now: Date,
+): Promise<ConsumptionPoint[]> {
+  const { start, end } = shownPeriod(now);
+  const newestStart = monthRange(now, -NEWEST_MONTH_COUNT).start;
+
+  const [older, newest] = await Promise.all([
+    olderConsumption(source, { start, end: newestStart }, meteringPointId),
+    source.getConsumption({ start: newestStart, end }, meteringPointId),
+  ]);
+  return [...older, ...newest];
+}
+
+/** Enough for the weeks shown and for what is normal for a day. */
+const NEWEST_MONTH_COUNT = 3;
+
 // #endregion
 
 // #region Helpers
@@ -81,7 +103,7 @@ async function loadOwnUsage(
   const yearBefore = monthsBefore(now, shown);
 
   const [shownPoints, olderPoints, prices] = await Promise.all([
-    source.getConsumption(shown, meter.id),
+    shownConsumption(source, meter.id, now),
     olderConsumption(source, yearBefore, meter.id),
     pricesOrNone(priceSource, shown, meter.priceArea ?? area),
   ]);
@@ -104,8 +126,8 @@ function monthsBefore(now: Date, shown: DateRange): DateRange {
 }
 
 /**
- * Only used to compare months, and the customer may not have had the meter then. So an error only
- * costs that comparison. If the token has expired, the call for the shown months says so.
+ * The customer may not have had the meter then, so an error only leaves out the old months. If the
+ * token has expired, the call for the newest months says so.
  */
 async function olderConsumption(
   source: ConsumptionSource,
